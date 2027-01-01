@@ -1924,13 +1924,14 @@ export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPres
   const lowMemory = (navigator.deviceMemory && navigator.deviceMemory <= 2) || Boolean(navigator.connection?.saveData);
   const weakNetwork = /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType || '');
   // Safari/iOS 常因隐私限制将 hardwareConcurrency 钳制为 4，Apple GPU 不应因此误判为低端机。
-  const mobileLow = compact && (
+  const lowMobileHardware = Boolean(
     economy ||
     (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
     (!isAppleGpu && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
     (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
     Boolean(navigator.connection?.saveData)
   );
+  const mobileLow = compact && lowMobileHardware;
   const particleScale = mobileLow ? 0.62 : compact ? 0.82 : 1;
   const compactGeometry=compact||economy;
   const dprGovernor = createDprGovernor({ devicePixelRatio: devicePixelRatio || 1, compact, mobileLow, economy });
@@ -1943,7 +1944,8 @@ export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPres
   let fastPassScene = null;
   let fastPassCam = null;
   let fastPassMat = null;
-  const canMsaaBypass = compact && !economy && Boolean(renderer.capabilities?.isWebGL2);
+  let fastPassGeometry = null;
+  let canMsaaBypass = compact && !economy && Boolean(renderer.capabilities?.isWebGL2);
   function ensureFastPass(physW, physH) {
     const w = Math.max(1, physW);
     const h = Math.max(1, physH);
@@ -1967,7 +1969,8 @@ export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPres
         vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
         fragmentShader: 'uniform sampler2D uMap;varying vec2 vUv;void main(){gl_FragColor=texture2D(uMap,vUv);}',
       });
-      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fastPassMat);
+      fastPassGeometry = new THREE.PlaneGeometry(2, 2);
+      const quad = new THREE.Mesh(fastPassGeometry, fastPassMat);
       quad.frustumCulled = false;
       fastPassScene = new THREE.Scene();
       fastPassScene.add(quad);
@@ -1976,6 +1979,12 @@ export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPres
       fastTarget.setSize(w, h);
     }
     return fastTarget;
+  }
+  function disposeFastPass() {
+    fastTarget?.dispose();
+    fastPassMat?.dispose();
+    fastPassGeometry?.dispose();
+    fastTarget = fastPassMat = fastPassGeometry = fastPassScene = fastPassCam = null;
   }
   const hasNativeAntialias = Boolean(gl.getContextAttributes?.()?.antialias);
   writeStatus('antialias', hasNativeAntialias, true);
@@ -2803,7 +2812,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     return hit ? registerPoke(hit) : null;
   }
   function frameViewport() {
-    const w = innerWidth, h = innerHeight;
+    const w = Math.max(1, Math.round(innerWidth)), h = Math.max(1, Math.round(innerHeight));
     camera.aspect = w / h;
     if (w < h && !current?.camera) camera.setViewOffset(w, h, 0, -Math.round(h * 0.06), w, h);
     else camera.clearViewOffset();
@@ -2861,11 +2870,24 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     return true;
   }
   function resize() {
-    const nextPolicy = dprGovernor.reconfigure({ devicePixelRatio: devicePixelRatio || 1, compact, mobileLow, economy });
+    // Scene geometry retains its original budget, but the framebuffer follows
+    // the current viewport (including hybrid touchscreen changes).
+    const renderCompact = Math.min(innerWidth, innerHeight) < 820 || isCoarse();
+    const nextPolicy = dprGovernor.reconfigure({
+      devicePixelRatio: devicePixelRatio || 1, compact: renderCompact,
+      mobileLow: renderCompact && lowMobileHardware, economy
+    });
     const capChanged = nextPolicy.cap !== dprCap;
+    const nextBypass = renderCompact && !economy && Boolean(renderer.capabilities?.isWebGL2);
+    const bypassChanged = nextBypass !== canMsaaBypass;
+    canMsaaBypass = nextBypass;
+    if (!canMsaaBypass) {
+      activeMsaaBypass = false;
+      if (bypassChanged) disposeFastPass();
+    }
     dprCap = nextPolicy.cap;
-    // A native display change must also resize the swapchain when render DPR is unchanged.
-    syncSurfaceSize(dprGovernor.dpr, { force: canMsaaBypass && capChanged });
+    // Changes in native display DPR or swapchain mode need a physical resize.
+    syncSurfaceSize(dprGovernor.dpr, { force: bypassChanged || (canMsaaBypass && capChanged) });
   }
   let resizeTimer = 0;
   function onWindowResize() {
@@ -2873,6 +2895,9 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     resizeTimer = setTimeout(resize, 80);
   }
   addEventListener('resize', onWindowResize);
+  const coarseQuery = globalThis.matchMedia?.('(pointer:coarse)');
+  coarseQuery?.addEventListener?.('change', onWindowResize);
+  if (!coarseQuery?.addEventListener) coarseQuery?.addListener?.(onWindowResize);
   const raycaster = new THREE.Raycaster();
   function pickGift(clientX, clientY) {
     if (!current?.gifts) return null;
@@ -3080,8 +3105,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   const onContextRestored = () => {
     compiledWorlds.clear();
     panorama?.invalidate();
-    fastTarget?.dispose();
-    fastTarget = null;
+    disposeFastPass();
     forceRender = true;
     if (worlds[currentName]) {
       applyWorld(currentName);
@@ -3242,13 +3266,15 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
       removeEventListener('stage-motion', onMotionPreferenceChanged);
       clearTimeout(resizeTimer);
       removeEventListener('resize', onWindowResize);
+      coarseQuery?.removeEventListener?.('change', onWindowResize);
+      if (!coarseQuery?.removeEventListener) coarseQuery?.removeListener?.(onWindowResize);
       removeEventListener('stage-texture', refreshTextures);
       globalThis.document?.removeEventListener('visibilitychange', resetFrameClock);
       removeEventListener('stage-visibility', resetFrameClock);
       canvas.removeEventListener?.('webglcontextlost', onContextLost, false);
       canvas.removeEventListener?.('webglcontextrestored', onContextRestored, false);
       clearTimeout(textureTimer);
-      fastTarget?.dispose(); fastPassMat?.dispose();
+      disposeFastPass();
       panorama?.dispose(); composer?.dispose(); scene.environment?.dispose(); renderer.dispose();
     },
   };
