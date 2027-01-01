@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server/index.mjs",
     "mcp": "node mcp/server.mjs",
-    "test": "node --test tests/core.test.mjs tests/entry-security.test.mjs tests/perf-cache.test.mjs tests/input-checks.test.mjs tests/lens-counterfactual.test.mjs tests/qianyu-spatial.test.mjs tests/instant-weather.test.mjs tests/weather-sound.test.mjs tests/cinematic.test.mjs tests/world-detail.test.mjs tests/orbit.test.mjs tests/presets-v4.test.mjs tests/map-loader.test.mjs tests/landscape.test.mjs tests/tower.test.mjs tests/amap-seconds.test.mjs tests/spatial-economics.test.mjs tests/reach.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/entry-security.test.mjs tests/perf-cache.test.mjs tests/input-checks.test.mjs tests/lens-counterfactual.test.mjs tests/qianyu-spatial.test.mjs tests/instant-weather.test.mjs tests/weather-sound.test.mjs tests/cinematic.test.mjs tests/graphics-reliability.test.mjs tests/world-detail.test.mjs tests/orbit.test.mjs tests/presets-v4.test.mjs tests/map-loader.test.mjs tests/landscape.test.mjs tests/tower.test.mjs tests/amap-seconds.test.mjs tests/spatial-economics.test.mjs tests/reach.test.mjs tests/map-interaction-regressions.test.mjs tests/route-comparison-regressions.test.mjs",
     "test:amap": "node eval/test-amap.mjs",
     "eval": "node eval/cli.mjs ablation-90",
     "eval:temporal": "node eval/cli.mjs temporal-3slot",

@@ -510,7 +510,7 @@
 
     
     .subtitle{color:#ecd9bf}.rationale,.ledger-meta{color:#cdb69c}
-    body.ui-hidden header .toolbar,body.ui-hidden .telemetry-strip,body.ui-hidden .status-bar,body.ui-hidden footer{opacity:0;pointer-events:none}
+    body.ui-hidden header .toolbar,body.ui-hidden .telemetry-strip,body.ui-hidden .status-bar,body.ui-hidden footer{opacity:0;visibility:hidden;pointer-events:none}
     header .toolbar,.telemetry-strip,.status-bar,footer{transition:opacity .35s}
     @media(prefers-reduced-motion:reduce){.decision-box::after,.scene-btn.active{animation:none}#ambientCanvas{display:none}}
     @media print{body{background:#fff;color:#111}#ambientCanvas,.toolbar,.map-hud-top{display:none!important}.panel,.map-shell{box-shadow:none;background:#fff}}
@@ -547,7 +547,7 @@
     .stage-btn:hover{border-color:#f0b070}
     #stageHint{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:39;font-size:11.5px;letter-spacing:.14em;color:rgba(255,240,214,.75);text-shadow:0 1px 10px rgba(0,0,0,.9);pointer-events:none;white-space:nowrap}
     @media(max-width:760px){#stageHint{display:none}#orbitPad{padding:8px 10px}}
-    body.ui-hidden #stageControls,body.ui-hidden #stageHint,body.ui-hidden #worldSwitch{opacity:0;pointer-events:none}
+    body.ui-hidden #stageControls,body.ui-hidden #stageHint,body.ui-hidden #worldSwitch{opacity:0;visibility:hidden;pointer-events:none}
     #stageControls,#stageHint,#worldSwitch{transition:opacity .35s}
 
     /* 电影画幅：暗角 + 上下黑边，内容层之上、交互之下 */
@@ -825,7 +825,7 @@
     }
     #layoutSwitch:active{transform:scale(.955)}
     #layoutSwitch:focus-visible{outline:2px solid #f0b070;outline-offset:3px}
-    body.ui-hidden #layoutSwitch{opacity:0;pointer-events:none}
+    body.ui-hidden #layoutSwitch{opacity:0;visibility:hidden;pointer-events:none}
     /* 开局标题给右上角按钮让位，不被压住 */
     /* 手机切桌面版后整页被缩放，按钮放大到缩放后仍好点（触屏设备限定，
        真电脑上不放大） */

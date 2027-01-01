@@ -31,11 +31,13 @@ export function stepOrbit(orbit, dt, reduced = false) {
   const coasting = !orbit.dragging && (Math.abs(orbit.velAz) > 0.001 || Math.abs(orbit.velPol) > 0.001);
   if (!orbit.dragging) {
     if (coasting) {
-      orbit.tAz += orbit.velAz * step;
-      const nextPol = clampPol(orbit.tPol + orbit.velPol * step);
-      if (nextPol === orbit.tPol) orbit.velPol = 0;
-      orbit.tPol = nextPol;
       const decay = Math.exp(-step * 3.0);
+      // Integrate exponentially decaying speed over the actual frame interval.
+      const displacement = -Math.expm1(-step * 3.0) / 3.0;
+      orbit.tAz += orbit.velAz * displacement;
+      const nextPol = clampPol(orbit.tPol + orbit.velPol * displacement);
+      if ((nextPol === POL_MAX && orbit.velPol > 0) || (nextPol === POL_MIN && orbit.velPol < 0)) orbit.velPol = 0;
+      orbit.tPol = nextPol;
       orbit.velAz *= decay;
       orbit.velPol *= decay;
       if (Math.abs(orbit.velAz) <= 0.001) orbit.velAz = 0;

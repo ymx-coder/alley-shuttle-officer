@@ -35,8 +35,8 @@ async function workerStage(canvas, options) {
   if (['lite', 'splat'].includes(quality)) url.searchParams.set('quality', quality);
   if (params.get('dirtycache') === '0') url.searchParams.set('dirtycache', '0');
 
-  const worker = new Worker(url, { type: 'module', name: 'alley-stage' });
   const offscreen = canvas.transferControlToOffscreen();
+  const worker = new Worker(url, { type: 'module', name: 'alley-stage' });
   let orbit, interaction, pending = true;
   let sentWorld = options.getInitialWorld ? options.getInitialWorld() : options.initialWorld;
   let sentToken = options.getSelection?.() ?? 0;
@@ -44,7 +44,7 @@ async function workerStage(canvas, options) {
   const forward = ({ detail }) => {
     if (!detail?.key) return;
     const tok = Number(detail.token) || 0;
-    if (tok > 0 && tok < sentToken) return;
+    if (tok < sentToken || (tok > 0 && tok === sentToken && detail.key !== sentWorld)) return;
     sentWorld = detail.key;
     sentToken = tok;
     worker.postMessage({ type: 'setWorld', args: [detail.key, tok] });
@@ -97,6 +97,10 @@ async function workerStage(canvas, options) {
         armTimeout(WORKER_INIT_TIMEOUT_MS, 'init');
       }
       if (data.error) {
+        if (!pending && data.action === 'setWorld') {
+          options.onWorldError?.(data.world, data.token, data.error);
+          return;
+        }
         if (data.phase === 'gl-failed') {
           try { sessionStorage.setItem(WORKER_SKIP_KEY, '1'); } catch { /* ignore */ }
         }

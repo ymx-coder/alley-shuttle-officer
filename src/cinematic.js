@@ -79,7 +79,8 @@ export function createSwitchRaceGuard(initialWorld = 'spaceship', initialToken =
     accept(world, token = 0) {
       if (!WORLD_NAMES.includes(world)) return false;
       const numericToken = Number(token) || 0;
-      if (numericToken > 0 && numericToken < latestToken) return false;
+      if (!Number.isSafeInteger(numericToken) || numericToken < latestToken) return false;
+      if (numericToken > 0 && numericToken === latestToken && world !== latestWorld) return false;
       if (numericToken > latestToken) latestToken = numericToken;
       latestWorld = world;
       return true;
@@ -87,7 +88,7 @@ export function createSwitchRaceGuard(initialWorld = 'spaceship', initialToken =
     isCurrent(world, token = 0) {
       const numericToken = Number(token) || 0;
       if (world !== latestWorld) return false;
-      if (numericToken > 0 && numericToken !== latestToken) return false;
+      if (numericToken !== latestToken) return false;
       return true;
     },
     markPresented(world, token = 0) {
@@ -100,7 +101,8 @@ export function createSwitchRaceGuard(initialWorld = 'spaceship', initialToken =
     needsSync(world, token = 0) {
       const numericToken = Number(token) || 0;
       if (!WORLD_NAMES.includes(world)) return false;
-      return world !== latestWorld || numericToken > latestToken || (world === latestWorld && numericToken === latestToken && (presentedWorld !== world || presentedToken !== numericToken));
+      if (numericToken < latestToken || (numericToken > 0 && numericToken === latestToken && world !== latestWorld)) return false;
+      return world !== latestWorld || numericToken > latestToken || (presentedWorld !== world || presentedToken !== numericToken);
     },
     get state() {
       return { latestWorld, latestToken, presentedWorld, presentedToken };
@@ -144,9 +146,12 @@ export function createDprGovernor(initialOptions = {}) {
 
   function reconfigure(nextOptions = {}) {
     options = { ...options, ...nextOptions };
+    const previousCap = policy.cap;
+    const wasAtCap = Math.abs(governed - previousCap) < 0.001 && qualityStep === 0;
+    const wasAtRest = !motionActive && Math.abs(current - governed) < 0.001;
     policy = computeDprPolicy(options);
-    governed = policy.economy ? policy.cap : quantizeDpr(Math.min(policy.cap, Math.max(policy.floor, governed)));
-    current = quantizeDpr(Math.min(policy.cap, Math.max(policy.floor, current)));
+    governed = policy.economy || wasAtCap ? policy.cap : quantizeDpr(Math.min(policy.cap, Math.max(policy.floor, governed)));
+    current = wasAtCap && wasAtRest ? governed : quantizeDpr(Math.min(policy.cap, Math.max(policy.floor, current)));
     return policy;
   }
 
@@ -310,20 +315,21 @@ export function createFrameProbe({ windowSize = 60, longTaskThresholdMs = 50 } =
 
   function snapshot() {
     if (filled === 0) {
-      return { fps: 0, p95: 0, avgMs: 0, longtask: longTasks + externalLongTasks, frames: totalFrames };
+      return { fps: 0, p95: 0, avgMs: 0, longtask: externalLongTasks, longFrames: longTasks, frames: totalFrames };
     }
     for (let i = 0; i < filled; i++) scratch[i] = ring[i];
     const view = scratch.subarray(0, filled);
     view.sort();
     const avgMs = sum / filled;
-    const p95Idx = Math.min(filled - 1, Math.floor(filled * 0.95));
+    const p95Idx = Math.min(filled - 1, Math.ceil(filled * 0.95) - 1);
     const p95 = view[p95Idx];
     const fps = avgMs > 0 ? Math.min(120, 1000 / avgMs) : 0;
     return {
       fps: Math.round(fps * 10) / 10,
       p95: Math.round(p95 * 10) / 10,
       avgMs: Math.round(avgMs * 10) / 10,
-      longtask: longTasks + externalLongTasks,
+      longtask: externalLongTasks,
+      longFrames: longTasks,
       frames: totalFrames,
     };
   }

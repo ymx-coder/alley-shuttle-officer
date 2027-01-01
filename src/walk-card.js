@@ -219,5 +219,16 @@ export function createWalkCard(el, redraw, focus) {
     drawLine(choice.path,'#66f7ec',5,123,'walk','solid');
     for(const gap of choice.check?.gaps||[]) drawLine(gap,'#ff8c39',6,124,'gaps','dashed');
   }
-  return {update,draw,getLimit:()=>limit,setLimit:(m)=>applyLimit(m,{showClamp:true})};
+  function clear() {
+    clearTimeout(inputTimer);
+    customHint.hidden=true;
+    current=null;
+    choice=null;
+    el.hidden=true;
+    locate.hidden=true;
+    nav.hidden=true;
+    nav.removeAttribute('href');
+    report.replaceChildren();
+  }
+  return {update,clear,draw,getLimit:()=>limit,setLimit:(m)=>applyLimit(m,{showClamp:true})};
 }

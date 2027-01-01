@@ -1,7 +1,7 @@
 import { cabinEquipment } from './observatory.js';
 import plate from './assets/v26/pressure-plate.js';
 import { cabinSprigs, meteorField, pressureClamps, surface } from './craft-v26.js';
-import { configureTextureUpload, drainTextureUploads, makeCanvas, pendingTextureUploadCount, setMaxTextureAnisotropy } from './stage-textures.js';
+import { configureTextureUpload, drainTextureUploads, makeCanvas, pendingTextureUploadCount, textureLoadStatus, withAssetDeadline, setMaxTextureAnisotropy } from './stage-textures.js';
 import THREE, { loadPostprocessing, loadSparkModule } from './three-runtime.js';
 import { mergeGeometries } from './three-utils.js';
 import { archwaySteps, microTexture } from './archway.js';
@@ -2202,14 +2202,9 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
             } else {
               const world = result.value;
               world.group.visible = false;
-              if (background && hasSplats(name)) {
-                await yieldSlice(compact ? 32 : 16);
-                if (interrupted()) { scene.add(world.group); worlds[name] = world; return false; }
-              }
+              // Publish a completed world atomically. Yielding after deleting the
+              // cursor would allow a foreground selection to build a second group.
               if (hasSplats(name)) deToy(world.group);
-              if (background && compactGeometry) {
-                await yieldSlice(compact ? 28 : 14);
-              }
               if (compactGeometry) registerMotionInstances(world.group);
               scene.add(world.group);
               worlds[name] = world;
@@ -2342,11 +2337,11 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     return disposed || !current || isHidden() || isDragOrAnimBusy(now)
       || now < yieldUntil || Boolean(status.switching);
   };
-  configureTextureUpload({
+  const releaseTextureUpload = configureTextureUpload({
     maxPerFrame: economy ? 8 : (compact ? 4 : 6),
     isBusy: () => disposed || orbit.dragging || Boolean(status.switching),
-    onUpload: (tex) => { renderer.initTexture?.(tex); },
-    managed: true,
+    onUpload: (tex) => { if (!disposed) renderer.initTexture?.(tex); },
+    managed: !REDUCED,
   });
   const nextFrame = () => new Promise((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
@@ -2515,7 +2510,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   }
   function scheduleSparkIfNeeded() {
     if (disposed || spark || sparkFailed || sparkScheduled) return;
-    if (!hasSplats(currentName) || !current) return;
+    if (!hasSplats(currentName) || !current || worldSplatState[currentName] === 'failed') return;
     // Spark 约 4.8MB：绝不首屏加载；仅在桌面硬件且非省流/弱网、用户已交互并停留空闲后按需加载。
     if (!forceSplat && (compactGeometry || lowMemory || weakNetwork || !userEngaged)) return;
     sparkScheduled = true;
@@ -2620,7 +2615,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     }
   }
   function notifySplats() {
-    if (onSplats) onSplats({ ...gaussianCounts, ready: !!spark, failed: sparkFailed });
+    if (onSplats) onSplats({ ...gaussianCounts, ready: !!spark, failed: sparkFailed || worldSplatState[currentName] === 'failed' });
   }
   function loadWorldSplats(name) {
     if (!hasSplats(name)) return;
@@ -2655,16 +2650,18 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     if (!hasSplats(currentName) || !current) { sparkScheduled = false; return; }
     try {
       // 先零成本 HEAD 探活 .spz 资产：线上若因函数包体积未含 assets，直接跳过 4.8MB Spark 下载。
-      const spzUrl = new URL(`./assets/${currentName}.spz`, import.meta.url).href;
+      const probeWorld = currentName;
+      const spzUrl = new URL(`./assets/${probeWorld}.spz`, import.meta.url).href;
       try {
-        const probe = await fetch(spzUrl, { method: 'HEAD', credentials: 'same-origin' });
+        const probe = await withAssetDeadline(signal => fetch(spzUrl, { method: 'HEAD', credentials: 'same-origin', signal }), 5000);
         if (!probe.ok) throw new Error(`spz missing (${probe.status})`);
       } catch (headErr) {
-        sparkFailed = true;
-        console.warn('spz asset unavailable, skip Spark:', headErr && headErr.message);
+        worldSplatState[probeWorld] = 'failed';
+        console.warn('spz asset unavailable, skip Spark for world:', probeWorld, headErr && headErr.message);
         notifySplats();
         return;
       }
+      if (disposed) return;
       const mod = await loadSparkModule();
       if (disposed) return;
       const SparkRendererCtor = mod.SparkRenderer;
@@ -2681,6 +2678,9 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
       sparkFailed = true;
       console.warn('spark splats unavailable, fallback to point cloud:', err && err.message);
       notifySplats();
+    } finally {
+      sparkScheduled = false;
+      if (!disposed && !spark && !sparkFailed && worldSplatState[currentName] !== 'failed') scheduleSparkIfNeeded();
     }
   }
   function registerPoke(hit) {
@@ -2853,8 +2853,10 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   }
   function resize() {
     const nextPolicy = dprGovernor.reconfigure({ devicePixelRatio: devicePixelRatio || 1, compact, mobileLow, economy });
+    const capChanged = nextPolicy.cap !== dprCap;
     dprCap = nextPolicy.cap;
-    syncSurfaceSize(dprGovernor.dpr);
+    // A native display change must also resize the swapchain when render DPR is unchanged.
+    syncSurfaceSize(dprGovernor.dpr, { force: canMsaaBypass && capChanged });
   }
   let resizeTimer = 0;
   function onWindowResize() {
@@ -2882,6 +2884,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     writeStatus('fps', snap.fps.toFixed(1));
     writeStatus('p95', snap.p95.toFixed(1));
     writeStatus('longtask', snap.longtask);
+    writeStatus('longFrames', snap.longFrames);
     writeStatus('qualityStep', dprGovernor.qualityStep);
     writeStatus('particleStride', activeParticleStride);
     writeStatus('renderCostMs', renderCostEma.toFixed(1));
@@ -3051,10 +3054,10 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   };
   let textureTimer;
   function refreshTextures() {
-    writeStatus('textures', 'loading', true);
+    writeStatus('textures', textureLoadStatus(), true);
     clearTimeout(textureTimer);
     textureTimer = setTimeout(() => {
-      writeStatus('textures', 'ready', true);
+      writeStatus('textures', textureLoadStatus(), true);
       panorama?.invalidate();
       forceRender = true;
       if (REDUCED && current) renderFrame(performance.now()/1000, 0);
@@ -3075,6 +3078,9 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   };
   canvas.addEventListener?.('webglcontextlost', onContextLost, false);
   canvas.addEventListener?.('webglcontextrestored', onContextRestored, false);
+  const resetFrameClock = () => { last = performance.now(); };
+  globalThis.document?.addEventListener('visibilitychange', resetFrameClock);
+  addEventListener('stage-visibility', resetFrameClock);
   function loop(now) {
     if(REDUCED&&now>=reducedPokeUntil){renderFrame(now/1000,0.016);raf=0;return;}
     raf = requestAnimationFrame(loop);
@@ -3111,7 +3117,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     lastRenderEnd=performance.now();
     const renderMs = lastRenderEnd - renderStart;
     renderCostEma=renderCostEma*.8+renderMs*.2;
-    if (rawMs > 0 && rawMs < 500) {
+    if (rawMs > 0 && (rawMs < 500 || scenic || moving)) {
       frameProbe.record(Math.max(rawMs, renderMs));
       if (!economy && (scenic || moving)) {
         governQuality(rawMs, now, interacting, renderMs);
@@ -3130,7 +3136,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     get interaction() { const p = currentPulse(performance.now() / 1000); return { ...pokeState.hit, count: pokeState.count, envelope: p.env, active: p.env > 0.02, kind: pokeState.kind, world: pokeState.world }; },
     get world() { return currentName; },
     get splatCount() { return current?.splats?.userData?.splatCount || 0; },
-    get gaussianSplats() { return { ...gaussianCounts, ready: !!spark, failed: sparkFailed }; },
+    get gaussianSplats() { return { ...gaussianCounts, ready: !!spark, failed: sparkFailed || worldSplatState[currentName] === 'failed' }; },
     drag(dx, dy) {
       markEngaged();
       deferPrewarmForMotion(600);
@@ -3183,6 +3189,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     },
     dispose() {
       disposed = true;
+      releaseTextureUpload();
       cursors.clear();
       prewarmQueue.length = 0;
       clearTimeout(prewarmTimer);
@@ -3191,6 +3198,8 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
       clearTimeout(resizeTimer);
       removeEventListener('resize', onWindowResize);
       removeEventListener('stage-texture', refreshTextures);
+      globalThis.document?.removeEventListener('visibilitychange', resetFrameClock);
+      removeEventListener('stage-visibility', resetFrameClock);
       canvas.removeEventListener?.('webglcontextlost', onContextLost, false);
       canvas.removeEventListener?.('webglcontextrestored', onContextRestored, false);
       clearTimeout(textureTimer);

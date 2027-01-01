@@ -7,7 +7,7 @@ export const PROBE_CACHE_TTL_MS = 180_000;
 export const PROBE_CACHE_STALE_MS = 30 * 60_000;
 
 export function probeCacheKey({ keyword, city, scene, world }) {
-  return [String(city || '').trim().toLowerCase(), String(keyword || '').trim().toLowerCase(), scene, world].join('|');
+  return JSON.stringify([String(city || '').trim().toLowerCase(), String(keyword || '').trim().toLowerCase(), scene, world]);
 }
 
 export function createProbeCache({ ttlMs = PROBE_CACHE_TTL_MS, staleMs = PROBE_CACHE_STALE_MS, now = () => Date.now(), maxEntries = 24 } = {}) {

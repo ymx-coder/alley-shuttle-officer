@@ -167,6 +167,8 @@ export function crossTurn(a, b, c) {
 
   const cross = v1x * v2y - v1y * v2x;
   const sinVal = cross / (mag1 * mag2);
+  const dot = v1x * v2x + v1y * v2y;
+  if (Math.abs(sinVal) <= 0.18 && dot < 0) return '折返';
   if (sinVal > 0.18) return '左转';
   if (sinVal < -0.18) return '右转';
   return '直行';
@@ -411,8 +413,8 @@ function evaluateEntry(entry, scene, qianyu, spatial = null) {
     Math.min(0.6, (tmcsUnknownM ?? 0) / 800) +
     (lockedTurn ? 0 : 0.25)
   )).toFixed(2);
-  // 只数左右转，排除步行路径缺少拐角时提取的直行参考点。
-  const turns = corners.filter(c => c?.turn === '左转' || c?.turn === '右转').length;
+  // 数真实转弯和折返，排除步行路径缺少拐角时提取的直行参考点。
+  const turns = corners.filter(c => ['左转', '右转', '折返'].includes(c?.turn)).length;
   const walkBurdenMin = walkEffectiveMin !== null && Array.isArray(entry.corners)
     ? +(walkEffectiveMin + 0.5 * turns).toFixed(2) : null;
 
@@ -700,6 +702,8 @@ function buildDecisionCard(best, scene, strategy) {
   return `建议从「${best.name}」步行进入：${walkPart}${detourPart}${congestionNote}${guidePart}。`;
 }
 
+const NO_MEASURED_ROUTE_CARD = '当前门店各入口步行与驾车路径均未测得，请更换门店或稍后重试，系统不虚构到达结论。';
+
 export function decide(entries, scene = 'day', qianyu = null, options = {}) {
   const safeScene = normalizeScene(scene);
   const world = normalizeWorld(options?.world);
@@ -745,7 +749,7 @@ export function decide(entries, scene = 'day', qianyu = null, options = {}) {
       strategy: 'NO_VALID_ENTRY', confidence: 'LOW_ABSTAIN', flipMin: null,
       flipSummary: '全部入口步行与驾车均未测得，无法计算临界翻转。',
       selectedLandmark: null, lockedTurn: null,
-      card: '当前门店各入口步行与驾车路径均未测得，请更换门店或稍后重试，系统不虚构到达结论。',
+      card: NO_MEASURED_ROUTE_CARD,
       rationale: '入口数据全空安全兜底，未做任何虚构推演。',
       decisionSource: 'deterministic_empty_fallback',
       qianyuUsed: Boolean(qianyu?.used), qianyuChecked: Boolean(qianyu?.checked),
@@ -953,6 +957,17 @@ export function validateDecision(decision, entries) {
     return { ok: errors.length === 0, errors };
   }
 
+  // The no-route result is valid only when every source entry lacks a measured route
+  // and the decision contains no selection or inferred route.
+  if (decision.strategy === 'NO_VALID_ENTRY' &&
+      list.every(e => toFiniteNumber(e.walkMin) === null &&
+        (!e.driveTested || toFiniteNumber(e.driveMin) === null)) &&
+      decision.bestEntryId === null && decision.best === null &&
+      decision.selectedLandmark === null && decision.lockedTurn === null &&
+      decision.flipMin === null && decision.confidence === 'LOW_ABSTAIN' &&
+      decision.card === NO_MEASURED_ROUTE_CARD) {
+    return { ok: true, errors };
+  }
   const bestRaw = list.find((e) => e.id === decision.bestEntryId);
   if (!bestRaw || !decision.best) {
     errors.push('best_entry_not_found');
@@ -1161,5 +1176,5 @@ export function buildDualNavigationUris({ shopLocation, shopName = '目的地', 
       name: best ? `${best.name}（推荐接驳）` : shopName
     });
   }
-  return { toDoor, toDropoff, mode, originUsed, dropTarget };
+  return { toDoor, toDropoff, mode, originUsed, dropTarget, comparable: Boolean(originEntry) && !sameCoord(dropTarget, shopLocation) };
 }

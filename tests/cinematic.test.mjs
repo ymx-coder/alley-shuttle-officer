@@ -282,7 +282,8 @@ test('真机卡顿治理回归：快速自适应降级、非MSAA等效RT、GPU�
   const snap = probe.snapshot();
   assert.ok(snap.fps > 30 && snap.fps <= 65);
   assert.ok(snap.p95 >= 62);
-  assert.equal(snap.longtask, 5, '合并帧内超 50ms 与外部 PerformanceObserver longtask');
+  assert.equal(snap.longtask, 3, 'PerformanceObserver long tasks');
+  assert.equal(snap.longFrames, 2, 'long renderer frame intervals');
 
   // 3) 静态 Points GPU 动画：飘雪与流线零每帧 CPU 重传，飞船保留 38000 颗星且零 discard/exp
   const snow = snowfall(1200, 46, 26, -48, 54);

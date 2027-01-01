@@ -265,11 +265,12 @@ function buildCandidates(decision, walking, profileKey) {
   const regions = reachRegions(decision?.spatial);
   const prof = TRAVELER_PROFILES[normalizeTravelerProfile(profileKey)];
   const entries = decision?.entrances || [];
-  const fastest = Math.min(...entries.map(e => e.effectiveArrivalMin).filter(Number.isFinite));
+  const excludeAbstained = decision.scene === 'night' && entries.some(x => !x.abstain);
+  const allowed = e => !(excludeAbstained && e.abstain);
+  const fastest = Math.min(...entries.filter(allowed).map(e => e.effectiveArrivalMin).filter(Number.isFinite));
   const timed = entries.filter(e => Number.isFinite(e.walkEffectiveMin) && e.walkEffectiveMin >= 0 &&
     Number.isFinite(e.walkM) && e.walkM >= 0);
-  const guard = timed.filter(e => e.walkEffectiveMin <= fastest + 2 &&
-    !(decision.scene === 'night' && e.abstain && entries.some(x => !x.abstain)));
+  const guard = timed.filter(e => allowed(e) && e.walkEffectiveMin <= fastest + 2);
   const items = guard.map(e => {
     const path = walking?.find(w => w?.entryId === e.id)?.polyline;
     const evidence = clipWalk(path, regions);
@@ -342,7 +343,9 @@ export function walkingFrontier(decision, walking, options = {}) {
   const profileKey = normalizeTravelerProfile(options?.profile);
   const { prof, items } = buildCandidates(decision, walking, profileKey);
   if (!items.length) return { profile: prof.key, minViableM: null, fullCoverageAtM: null, transitions: [], note: '无满足时间与地标护栏的候选步行入口。' };
-  const thresholds = [...new Set(items.map(e => e.walkM))].sort((a, b) => a - b);
+  const selectable = items.filter(e => e.walkM <= WALK_LIMIT_MAX);
+  if (!selectable.length) return { profile: prof.key, minViableM: null, fullCoverageAtM: null, transitions: [], note: '可行路线超过 ' + WALK_LIMIT_MAX + 'm 的最大可选步距。' };
+  const thresholds = [...new Set(selectable.map(e => Math.max(WALK_LIMIT_MIN, Math.ceil(e.walkM))))].sort((a, b) => a - b);
   const transitions = [];
   let prevId = null;
   let fullCoverageAtM = null;
@@ -353,10 +356,10 @@ export function walkingFrontier(decision, walking, options = {}) {
     if (fullCoverageAtM === null && choice.check && choice.check.outsideM === 0) fullCoverageAtM = lim;
     if (choice.id !== prevId) {
       const prev = transitions.at(-1) || null;
-      let reason = `达到最短可行距离 ${lim}m`;
+      let reason = prev ? `放宽步距至 ${lim}m 后有更合适的路线` : `达到最短可选步距 ${lim}m`;
       if (prev && compare && choice.check && prev.outsideM !== null && choice.check.outsideM < prev.outsideM) {
         reason = `千舆圈外路段减少 ${prev.outsideM - choice.check.outsideM}m（${prev.outsideM}m→${choice.check.outsideM}m）`;
-      } else if (prev && prof.key !== 'standard' && choice.adjustedMin < prev.adjustedMin) {
+      } else if (prev && choice.adjustedMin < prev.adjustedMin) {
         reason = `${prof.label}等效耗时更省（${prev.adjustedMin}→${choice.adjustedMin}分）`;
       }
       transitions.push({

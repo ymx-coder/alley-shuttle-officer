@@ -478,7 +478,13 @@ import { installBgm } from './bgm.js';
 
       let cleanup;
       const startLoad = (urgent = false, { manual = false } = {}) => {
-        if (state.amap || mapLoadInFlight) return;
+        if (state.mapReady || mapLoadInFlight) return;
+        if (state.amap) {
+          if (!manual) return;
+          clearAllOverlays();
+          state.amap.destroy?.();
+          state.amap = null;
+        }
         if (mapLoadTriggered && !manual) return;
         mapLoadTriggered = true;
         mapLoadInFlight = true;
@@ -515,8 +521,9 @@ import { installBgm } from './bgm.js';
             animateEnable: false,
             jogEnable: false
           });
+          const owner = state.amap;
           const markMapReady = () => {
-            if (state.mapReady) return;
+            if (state.amap !== owner || state.mapReady) return;
             state.mapReady = true;
             fallback.hidden = true;
             shell.classList.add('map-ready');
@@ -528,7 +535,8 @@ import { installBgm } from './bgm.js';
           state.amap.on('complete', markMapReady);
           // 瓦片 complete 迟迟不来也不许一直转圈：静态底图顶上并如实标注，可点地图重连。
           setTimeout(() => {
-            if (state.mapReady) return;
+            if (state.amap !== owner || state.mapReady) return;
+            mapRetrySettled = true;
             if (cfg.hasAmapWeb) showStaticMap(state.probeData?.shop?.lng, state.probeData?.shop?.lat);
             statusEl.textContent = fallback.hidden
               ? '实时底图连接较慢 · 点击地图可重试'
@@ -817,6 +825,7 @@ import { installBgm } from './bgm.js';
       // 3. 真实驾车 polyline + tmcs 分段着色
       for (const dr of routes?.driving || []) {
         const segs = Array.isArray(dr.tmcsSegments) ? dr.tmcsSegments : [];
+        let drawnSegments = 0;
         if (segs.length > 0) {
           for (const seg of segs) {
             if (!Array.isArray(seg.polyline) || seg.polyline.length < 2) continue;
@@ -832,8 +841,10 @@ import { installBgm } from './bgm.js';
             });
             state.amap.add(line);
             state.overlays.drive.push(line);
+            drawnSegments++;
           }
-        } else if (Array.isArray(dr.polyline) && dr.polyline.length >= 2) {
+        }
+        if (!drawnSegments && Array.isArray(dr.polyline) && dr.polyline.length >= 2) {
           const line = new window.AMap.Polyline({
             path: dr.polyline,
             strokeColor: '#38bdf8',
@@ -1046,7 +1057,8 @@ import { installBgm } from './bgm.js';
         flipFill.style.width = `${pct}%`;
         flipFill.className = 'flip-fill ' + (decision.flipMin > 0 ? 'inverted' : decision.flipMin < -1.5 ? 'safe' : '');
       } else {
-        flipVal.textContent = '仅步行实测';
+        flipVal.textContent = decision.best?.driveTested
+          ? '仅驾车实测' : decision.best?.walkMin != null ? '仅步行实测' : '无可对比实测';
         flipFill.style.width = '50%';
         flipFill.className = 'flip-fill';
       }
@@ -1163,15 +1175,23 @@ import { installBgm } from './bgm.js';
       const uriDoor = dualUris.toDoor;
       const uriDrop = dualUris.toDropoff;
 
-      $('qrSection').hidden = false;
-      $('dropTitle').textContent = dropMode === 'car' ? '推荐落客点（优化·打车）' : '推荐入口（优化·步行）';
+      $('qrSection').hidden = decision.strategy === 'NO_VALID_ENTRY';
+      $('qrComparisonTitle').textContent = dualUris.comparable
+        ? '双 URI 真机对比（同起点，高德 /navigation）'
+        : '路线示意（没有共同起点，不可直接比较耗时）';
+      $('dropTitle').textContent = !dualUris.comparable ? '落客点位置示意（起点不同）'
+        : dropMode === 'car' ? '推荐落客点（优化·打车）' : '推荐入口（优化·步行）';
       const linkDoor = $('linkDoor');
-      linkDoor.href = uriDoor;
       const linkDrop = $('linkDrop');
-      linkDrop.href = uriDrop;
-
-      renderQrToCanvas($('qrDoor'), uriDoor);
-      renderQrToCanvas($('qrDrop'), uriDrop);
+      if (decision.strategy === 'NO_VALID_ENTRY') {
+        linkDoor.removeAttribute('href');
+        linkDrop.removeAttribute('href');
+      } else {
+        linkDoor.href = uriDoor;
+        linkDrop.href = uriDrop;
+        renderQrToCanvas($('qrDoor'), uriDoor);
+        renderQrToCanvas($('qrDrop'), uriDrop);
+      }
 
       // API 调用账本
       const apiCalls = data.apiCalls ?? evidence?.apiCalls ?? 0;
@@ -1211,28 +1231,31 @@ import { installBgm } from './bgm.js';
     }
     function renderSpatial(spatial){
       const box=$('spatialBox'); const btn=$('spatialPollBtn');
-      if(!spatial){box.hidden=true;return;}
+      if(state.spatialTimer){clearTimeout(state.spatialTimer);state.spatialTimer=null;}
+      if(!spatial){box.hidden=true;btn.onclick=null;return;}
       box.hidden=false;
       $('spatialText').textContent=[spatialLine('等时圈',spatial.isochrone),spatialLine('客群画像',spatial.profile),'',spatial.cached?'（缓存命中，结果完成缓存 6 小时）':''].filter(Boolean).join('；');
       const pending=[spatial.isochrone,spatial.profile].filter(t=>t&&t.status==='pending'&&t.taskId);
       btn.hidden=pending.length===0;
-      btn.onclick=()=>pollSpatial(pending, 0);
-      if(state.spatialTimer){clearTimeout(state.spatialTimer);state.spatialTimer=null;}
-      if(pending.length) state.spatialTimer=setTimeout(()=>pollSpatial(pending, 0),2500);
+      const owner = state.probeData;
+      btn.onclick=()=>pollSpatial(pending, 0, owner);
+      if(pending.length) state.spatialTimer=setTimeout(()=>pollSpatial(pending, 0, owner),2500);
     }
     // 续查有界（至多 20 轮、退避至 30 秒）+ 串店竞态防护：
     // 以探店对象引用为令牌，期间换店/重探则旧轮询结果直接丢弃，不要写进新店决策。
-    async function pollSpatial(pending, attempt){
-      const owner=state.probeData;
-      if(!owner?.decision?.spatial || state.spatialPolling) return;
+    const spatialPollingOwners = new WeakSet();
+    async function pollSpatial(pending, attempt, owner=state.probeData){
+      if(!owner?.decision?.spatial || state.probeData!==owner || spatialPollingOwners.has(owner)) return;
       if(attempt>=20){ setStatus('千舆空间任务续查已达 20 轮上限，保留 taskId 可稍后手动续查','error'); return; }
-      state.spatialPolling=true;
+      spatialPollingOwners.add(owner);
       try{
         for(const t of pending){
           if(state.probeData!==owner) return;
           try{
             const res=await fetch(`/api/qianyu-task?taskId=${encodeURIComponent(t.taskId)}&taskType=${encodeURIComponent(t.taskType||'')}`);
+            if(!res.ok) continue;
             const r=await res.json();
+            if(!r || !['ok','pending','task_failed','invalid_result','unconfigured'].includes(r.status)) continue;
             if(state.probeData!==owner) return;
             const slot=owner.decision.spatial.isochrone?.taskId===t.taskId?'isochrone':'profile';
             if(owner.decision.spatial[slot]?.taskId!==t.taskId) continue;
@@ -1241,7 +1264,7 @@ import { installBgm } from './bgm.js';
             else owner.decision.spatial[slot]={...t,status:r.status,message:r.message||''};
           }catch(e){/* 续查失败保留 pending，下轮再试 */}
         }
-      } finally { state.spatialPolling=false; }
+      } finally { spatialPollingOwners.delete(owner); }
       if(state.probeData!==owner) return;
       renderPanel(owner); drawMap(owner);
       // 等时圈续查完成即以空间证据重裁决一次（0 次高德调用），透镜不确定性真更新而非只上图
@@ -1252,7 +1275,7 @@ import { installBgm } from './bgm.js';
       const still=[owner.decision.spatial.isochrone,owner.decision.spatial.profile].filter(t=>t&&t.status==='pending'&&t.taskId);
       if(still.length){
         if(state.spatialTimer) clearTimeout(state.spatialTimer);
-        state.spatialTimer=setTimeout(()=>pollSpatial(still, attempt+1), Math.min(20000, 4000+attempt*3000));
+        state.spatialTimer=setTimeout(()=>pollSpatial(still, attempt+1, owner), Math.min(20000, 4000+attempt*3000));
       }
     }
     function buildHeaders() {
@@ -1339,20 +1362,26 @@ import { installBgm } from './bgm.js';
 
     // 后台刷新：只更新还停留在这一屏的用户，期间换了店/情境就丢弃旧结果
     function refreshInBackground(key, kw, ct, scene, world, seq, beforeFingerprint) {
-      if (refreshingKeys.has(key) && !refreshingKeys.get(key).controller.signal.aborted) return;
+      const prior = refreshingKeys.get(key);
+      if (prior && !prior.controller.signal.aborted) {
+        prior.seq = seq;
+        prior.beforeFingerprint = beforeFingerprint;
+        return prior.task;
+      }
       const controller = new AbortController();
+      const refresh = { controller, seq, beforeFingerprint, task: null };
       const untrack = trackBackground(key, controller);
       const task = fetchProbe(kw, ct, scene, world, { refresh: true, signal: controller.signal })
         .then((payload) => {
-          if (seq !== viewSeq) return;
-          const changed = decisionFingerprint(payload) !== beforeFingerprint;
+          if (refresh.seq !== viewSeq) return;
+          const changed = decisionFingerprint(payload) !== refresh.beforeFingerprint;
           showProbe(payload, kw, ct);
           setStatus(changed
             ? `实时路况已刷新，结论有更新：「${payload.shop.name}」`
             : `实时路况已刷新，结论不变：「${payload.shop.name}」`, 'ok');
         })
         .catch((err) => {
-          if (seq === viewSeq) {
+          if (refresh.seq === viewSeq) {
             const age = ageLabel(Date.now() - state.probeAt);
             setStatus(err?.name === 'AbortError'
               ? `刷新已取消，当前是${age}的结果，可再点一次重试。`
@@ -1363,7 +1392,9 @@ import { installBgm } from './bgm.js';
           if (refreshingKeys.get(key)?.controller === controller) refreshingKeys.delete(key);
           untrack();
         });
-      refreshingKeys.set(key, { task, controller });
+      refresh.task = task;
+      refreshingKeys.set(key, refresh);
+      return task;
     }
 
     // 预探：串行排队、已有新鲜缓存就跳过，失败静默（不打扰正在看页面的人）
@@ -1406,6 +1437,7 @@ import { installBgm } from './bgm.js';
     function resetDifferentProbe(kw,ct){
       if(state.probeKw===kw&&state.probeCity===ct&&state.probeData)return;
       state.probeData=null;
+      walkCard.clear();
       if (!state.mapReady) { fallback.hidden = true; fallback.removeAttribute('src'); delete fallback.dataset.src; }
       clearAllOverlays();
       for(const id of ['verdictSubtitle','flipBox','lensBox','spatialBox','counterBox','cornerFocusBox','guardList','qrSection','engineHud','econBox'])$(id).hidden=true;
@@ -1469,8 +1501,8 @@ import { installBgm } from './bgm.js';
         if (seq !== viewSeq) return;
         if (payload) {
           showProbe(payload, kw, ct);
-          if (payload.evidence?.cachedResult) {
-            setStatus(`已出历史结果（${ageLabel(Date.now() - state.probeAt)}探测）· 正在刷新实时路况…`, 'ok');
+          if (payload.evidence?.cachedResult || !payload.decision?.spatial) {
+            setStatus('已出预探结果 · 正在刷新实时路况及空间数据…', 'ok');
             refreshInBackground(key, kw, ct, scene, world, seq, decisionFingerprint(payload));
           } else {
             setStatus(`完成「${payload.shop.name}」实测：高德 ${payload.apiCalls} 次接口，总耗时 ${payload.evidence?.totalLatencyMs ?? '--'}ms`, 'ok');
@@ -1700,7 +1732,7 @@ import { installBgm } from './bgm.js';
       });
       el.addEventListener('click', (ev) => {
         weatherSound.unlock?.();
-        if (performance.now() - firedAt < 800) { ev.preventDefault(); return; }
+        if (ev.detail !== 0 && performance.now() - firedAt < 800) { ev.preventDefault(); return; }
         handler(ev);
       });
     }
@@ -1794,7 +1826,17 @@ import { installBgm } from './bgm.js';
       const kwEl = $('kw'), box = $('kwSuggestions');
       if (!kwEl || !box) return;
       let timer = 0, seq = 0, items = [], activeIdx = -1;
-      const close = () => { box.hidden = true; kwEl.setAttribute('aria-expanded', 'false'); activeIdx = -1; };
+      let controller = null;
+      const close = () => {
+        clearTimeout(timer);
+        seq++;
+        controller?.abort();
+        controller = null;
+        items = [];
+        box.hidden = true;
+        kwEl.setAttribute('aria-expanded', 'false');
+        activeIdx = -1;
+      };
       const pick = (tip) => {
         if (!tip) return;
         kwEl.value = tip.name;
@@ -1816,33 +1858,43 @@ import { installBgm } from './bgm.js';
         box.hidden = items.length === 0;
         kwEl.setAttribute('aria-expanded', String(items.length > 0));
       };
-      kwEl.addEventListener('input', () => {
-        clearTimeout(timer);
+      const schedule = () => {
+        close();
         const q = kwEl.value.trim();
-        if (!q) { items = []; close(); return; }
+        const city = $('city').value.trim();
+        if (!q) return;
+        const my = seq;
         timer = setTimeout(async () => {
-          const my = ++seq;
+          if (my !== seq) return;
+          const request = new AbortController();
+          controller = request;
           try {
-            const r = await fetch(`/api/suggest?q=${encodeURIComponent(q)}&city=${encodeURIComponent($('city').value.trim())}`);
+            const r = await fetch(`/api/suggest?q=${encodeURIComponent(q)}&city=${encodeURIComponent(city)}`, {signal: request.signal});
+            if (!r.ok) throw new Error('suggest request failed');
             const data = await r.json();
             if (my !== seq) return;
             items = Array.isArray(data.tips) ? data.tips : [];
             activeIdx = -1;
             render();
           } catch { if (my === seq) close(); }
+          finally { if (controller === request) controller = null; }
         }, 280);
-      });
+      };
+      kwEl.addEventListener('input', schedule);
+      $('city').addEventListener('input', schedule);
       kwEl.addEventListener('keydown', (ev) => {
         if (box.hidden) return;
         if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
           ev.preventDefault();
-          activeIdx = (activeIdx + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          activeIdx = activeIdx < 0
+            ? (ev.key === 'ArrowDown' ? 0 : items.length - 1)
+            : (activeIdx + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
           render();
         } else if (ev.key === 'Enter' && activeIdx >= 0) {
           ev.preventDefault(); ev.stopImmediatePropagation(); pick(items[activeIdx]);
         } else if (ev.key === 'Escape') close();
       });
-      kwEl.addEventListener('blur', () => setTimeout(close, 160));
+      kwEl.addEventListener('blur', close);
     })();
     for (const id of ['kw', 'city']) {
       $(id).addEventListener('keydown', (ev) => {

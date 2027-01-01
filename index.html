@@ -167,7 +167,7 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
   <button type="button" id="scenePeekBtn" aria-pressed="false">赏景</button>
   <button type="button" id="layoutSwitch" aria-pressed="false">桌面版 ⇄</button>
   <div id="stageControls" hidden>
-    <div id="orbitPad" role="slider" aria-label="拖拽背景旋转三维场景，滚轮缩放，双击回正" tabindex="0"><b>⟳ 拖动视角</b><span>任意空白处上下左右拖动 · 双击回正</span></div>
+    <div id="orbitPad" role="group" aria-label="方向键旋转 +/- 缩放 Home 回正" tabindex="0"><b>⟳ 拖动视角</b><span>任意空白处上下左右拖动 · 双击回正</span></div>
   </div>
   <div id="cineVignette" aria-hidden="true"><i class="cine-light aurora-light"></i><i class="cine-light spaceship-light"></i><i class="cine-haze"></i></div>
   <div id="cineBars" aria-hidden="true"></div>
@@ -317,7 +317,7 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
         </div>
       </div>
       <div id="qrSection" hidden>
-        <h2 class="section-title" style="margin-bottom:8px;">双 URI 真机对比（高德 /navigation，纯 Canvas 本地自绘二维码）</h2>
+        <h2 id="qrComparisonTitle" class="section-title" style="margin-bottom:8px;">双 URI 对比（高德 /navigation）</h2>
         <div class="qr-grid">
           <div class="qr-card door">
             <div class="qr-title">直达店门（对照）</div>
@@ -378,14 +378,15 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
   })();
   </script>
   <script>
-  (()=>{ // ambient particles; purely decorative, no decision logic
+  const sceneKey=e=>!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&!document.activeElement?.closest('input,textarea,select,[contenteditable]');
+  (()=>{
     const sceneParam=String(new URLSearchParams(location.search).get('scene')||'').trim().toLowerCase();
     document.body.dataset.scene=['day','cloudy','night','rain','snow'].includes(sceneParam)?sceneParam:'day';
     window.__alleyScene=document.body.dataset.scene;
     const syncSceneBtns=()=>document.querySelectorAll('.scene-btn').forEach(b=>{const on=b.dataset.scene===document.body.dataset.scene;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
     syncSceneBtns();
     document.querySelectorAll('.scene-btn').forEach(b=>b.addEventListener('pointerdown',()=>{window.__alleyScene=b.dataset.scene;document.body.dataset.scene=b.dataset.scene;syncSceneBtns()}));
-    addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==='h')document.body.classList.toggle('ui-hidden');if(k==='t'){const c=document.getElementById('ambientCanvas');if(c)c.style.display=c.style.display==='none'?'':'none'}});
+    addEventListener('keydown',e=>{if(!sceneKey(e))return;const k=e.key.toLowerCase();if(k==='h')document.body.classList.toggle('ui-hidden');if(k==='t'){const c=document.getElementById('ambientCanvas');if(c)c.style.display=c.style.display==='none'?'':'none'}});
   })();
   </script>
   <script>
@@ -421,30 +422,30 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       const option = choices.get(key);
       return `${option.dataset.action} · 左右 360°、上下俯仰 · 双击回正`;
     };
-    let switchToken=0,presentedToken=-1,cancelBgDrag=null,veilTimer=0;
-    const clearSwitchVeil=()=>{clearTimeout(veilTimer);requestAnimationFrame(()=>document.body.classList.remove('world-switching'))};
+    let switchToken=0,presentedToken=-1,cancelBgDrag=null,veilTimer=0,switchTimer=0;
+    const clearSwitchVeil=()=>{const token=switchToken;clearTimeout(veilTimer);requestAnimationFrame(()=>{if(token===switchToken)document.body.classList.remove('world-switching')})};
     const pendingSwitches=new Map();
     window.__alleyVerify = {
-      scenes: ['aurora', 'spaceship', 'landscape', 'tower'],
-      starAllocation: { aurora: 4800, spaceship: 38000, landscape: 800, tower: 400 },
-      totalStars: 44000, aircraftCount: 45, onlyFourScenes: true, switchTimings: [],
-      get world() { return world; },
-      get canvasWorld() { return getStageCanvas()?.dataset?.world || ''; },
-      get prewarm() { return getStageCanvas()?.dataset?.prewarm || ''; },
-      get frame() { return getStageCanvas()?.dataset?.frame || '0'; },
-      get fps() { return Number(getStageCanvas()?.dataset?.fps || 0); },
-      get p95() { return Number(getStageCanvas()?.dataset?.p95 || 0); },
-      get longtask() { return Number(getStageCanvas()?.dataset?.longtask || 0); },
-      get msaa() { return getStageCanvas()?.dataset?.msaa || ''; },
-      get renderDpr() { return getStageCanvas()?.dataset?.renderDpr || ''; },
-      get sceneLive() { return document.body.classList.contains('scene-live'); },
-      get pickerOpen() { return !picker.hidden; }
-    };
+  scenes: ['aurora', 'spaceship', 'landscape', 'tower'],
+  starAllocation: { aurora: 4800, spaceship: 38000, landscape: 800, tower: 400 },
+  totalStars: 44000, aircraftCount: 45, onlyFourScenes: true, switchTimings: [],
+  get world() { return world; },
+  get canvasWorld() { return getStageCanvas()?.dataset?.world || ''; },
+  get prewarm() { return getStageCanvas()?.dataset?.prewarm || ''; },
+  get frame() { return getStageCanvas()?.dataset?.frame || '0'; },
+  get fps() { return Number(getStageCanvas()?.dataset?.fps || 0); },
+  get p95() { return Number(getStageCanvas()?.dataset?.p95 || 0); },
+  get longtask() { return Number(getStageCanvas()?.dataset?.longtask || 0); },
+  get msaa() { return getStageCanvas()?.dataset?.msaa || ''; },
+  get renderDpr() { return getStageCanvas()?.dataset?.renderDpr || ''; },
+  get sceneLive() { return document.body.classList.contains('scene-live'); },
+  get pickerOpen() { return !picker.hidden; }
+};
     function presentFrame(key, token) {
       if (key !== world || token !== switchToken) return;
       const live = getStageCanvas();
       if (!live?.isConnected) return;
-      presentedToken = token;
+      clearTimeout(switchTimer); stageRetries=0; presentedToken=token;
       const pending = pendingSwitches.get(token);
       if (pending) {
         window.__alleyVerify.switchTimings.push({ from: pending.from, to: key, durationMs: Math.round((performance.now() - pending.tClick) * 100) / 100 });
@@ -482,7 +483,7 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       if (!stage && !stageFailed) startStageSoon(true);
       if (stageEngaged) stage?.markEngaged?.();
       onTelemetry({ world: key, heading: 0, temp: -22, speed: 0, dist: 0, cabin: 21, o2: 20.9, sol: 1, velocity: 7.66 });
-      Promise.resolve(stage?.setWorld(key, token)).catch(() => { if (token === switchToken) hint.textContent = '场景切换重试中 · 可继续探店'; });
+      if(stage){const a=stage;watchSwitch(token);Promise.resolve(a.setWorld(key,token)).catch(()=>{if(a===stage)recoverWorld(token)})}
     }
     for (const [key, option] of choices) {
       let hoverTimer = 0;
@@ -609,55 +610,46 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
         if (hudEls.arc) hudEls.arc.style.strokeDashoffset = String(112 - 0.68 * 112);
       }
     }
-    let stageRetries = 0;
+    let stageRetries=0,loadGeneration=0;
+    function watchSwitch(token){
+      clearTimeout(switchTimer);
+      if(token!==presentedToken)switchTimer=setTimeout(()=>{recoverWorld(token)}, 7000);
+    }
+    function recoverWorld(token){
+      if(token!==switchToken||token===presentedToken||stageFailed)return;
+      clearTimeout(switchTimer);
+      try{stage?.dispose?.()}catch{}
+      stage=null;stageBootStarted=false;
+      document.body.classList.remove('scene-live');
+      clearSwitchVeil();
+      if(stageRetries++<1){
+        const fresh=document.createElement('canvas');fresh.id='stageCanvas';fresh.setAttribute('aria-hidden','true');
+        getStageCanvas()?.replaceWith(fresh);
+        hint.textContent='场景重试中';
+        loadStage();
+      }else{
+        getStageCanvas()?.remove();
+        stageFailed=true;controls.hidden=rideHud.hidden=true;
+        hint.textContent='三维场景加载失败，地图功能可继续使用';
+      }
+    }
     const loadStage = () => {
       if (stageBootStarted || stageFailed) return;
-      stageBootStarted = true;
-      return import('./src/stage-host.js')
-        .then(async ({ initStage }) => {
-          const initialWorld = world;
-          const bootToken = switchToken;
-          stage = await initStage(getStageCanvas(), {
-            initialWorld,
-            getInitialWorld: () => world,
-            getSelection: () => switchToken,
-            onPresented: presentFrame,
-            engaged: stageEngaged || picker.hidden,
-            onOrbit,
-            onTelemetry
-          });
-          window.__alleyStage = stage;
-          if (presentedToken !== switchToken && (world !== initialWorld || switchToken !== bootToken)) {
-            Promise.resolve(stage.setWorld(world, switchToken)).catch(() => {});
-          }
-          hint.textContent = describeWorld(world);
-          setTimeout(() => {
-            if (document.body.classList.contains('scene-live') || stageFailed) return;
-            Promise.resolve(stage?.setWorld(world, switchToken)).catch(() => {});
-            setTimeout(() => {
-              if (document.body.classList.contains('scene-live') || stageFailed || stageRetries >= 1) return;
-              stageRetries++;
-              try { stage?.dispose?.(); } catch {}
-              stage = null; stageBootStarted = false;
-              const fresh = document.createElement('canvas');
-              fresh.id = 'stageCanvas'; fresh.style.opacity = '1';
-              fresh.setAttribute('aria-hidden', 'true');
-              getStageCanvas()?.replaceWith(fresh);
-              loadStage();
-            }, 7000);
-          }, 7000);
-        })
-        .catch((err) => {
-          if (stageRetries < 1) {
-            stageRetries++; stageBootStarted = false;
-            setTimeout(() => loadStage(), 800);
-            return;
-          }
-          getStageCanvas()?.remove();
-          stageFailed = true; controls.hidden = true; rideHud.hidden = true;
-          hint.textContent = '三维舞台未能加载（网络或 WebGL 受限），地图与探店功能正常';
-          console.warn('stage3d unavailable:', err && err.message);
+      stageBootStarted=true;const generation=++loadGeneration;
+      return import('./src/stage-host.js').then(async ({initStage})=>{
+        const initialWorld=world,bootToken=switchToken;
+        stage=await initStage(getStageCanvas(),{
+          initialWorld,getInitialWorld:()=>world,getSelection:()=>switchToken,
+          onPresented:(key,token)=>{if(generation===loadGeneration)presentFrame(key,token)},
+          onWorldError:(key,token)=>setTimeout(()=>{if(generation===loadGeneration)recoverWorld(token)},0),
+          engaged:stageEngaged||picker.hidden,onOrbit,onTelemetry
         });
+        window.__alleyStage=stage;
+        if(presentedToken !== switchToken && (world!==initialWorld||switchToken!==bootToken))
+          {const token=switchToken;Promise.resolve(stage.setWorld(world,token)).catch(()=>{if(generation===loadGeneration)recoverWorld(token)})}
+        hint.textContent=describeWorld(world);
+        watchSwitch(switchToken);
+      }).catch(()=>{if(generation===loadGeneration)recoverWorld(switchToken)});
     };
     function startStageSoon(immediate = false) {
       if (stageBootStarted || stageFailed) return;
@@ -695,10 +687,9 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       const t = e.target;
       return !(t && t.closest && t.closest(BG_EXCLUDE));
     };
-    let bgDrag = null;
+    let bgDrag=null, dragLast=null;
     let suppressClickUntil = 0;
-    let lastBgTap = null;
-    let lastPadTap = null;
+    let lastBgTap=null,lastPadTap=null;
     let lastResetAt = -Infinity;
     const triggerResetView = () => {
       if (!stage) return;
@@ -735,17 +726,19 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       if (wasActive && stage) stage.endDrag(0, 0);
     };
     addEventListener('pointerdown', (e) => {
-      if (bgDrag || !isBackground(e)) return;
-      if (e.pointerType==='touch' && !document.body.classList.contains('scene-peek') && e.target!==canvas) return;
+      if (bgDrag || dragLast || e.isPrimary === false || !isBackground(e)) return;
+      const t=e.target;
+      if (e.pointerType==='touch' && !document.body.classList.contains('scene-peek') &&
+          t!==getStageCanvas() && t!==document.body && t!==document.documentElement &&
+          t!==picker && !t?.closest?.('#worldPicker')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const now = performance.now();
       bgDrag = {
         id: e.pointerId, type: e.pointerType,
         sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: now,
         samples: [{ x: e.clientX, y: e.clientY, t: now }],
-        vx: 0, vy: 0, active: false, onCanvas: e.target === canvas
+        vx:0, vy:0, active:false
       };
-      if (stage) bgDrag.poked = !!stage.poke(e.clientX, e.clientY);
     });
     addEventListener('pointermove', (e) => {
       const d = bgDrag;
@@ -783,7 +776,7 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       const now = performance.now();
       if (d.active) {
         suppressClickUntil = now + 350;
-        const fresh = now - d.t < 90;
+        const fresh = e.type === 'pointerup' && now - d.t < 90;
         if (stage) stage.endDrag(fresh ? d.vx : 0, fresh ? d.vy : 0);
       } else if (e.type === 'pointerup') {
         const isDoubleTap = lastBgTap && lastBgTap.type === d.type
@@ -793,13 +786,13 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
           triggerResetView();
         } else {
           lastBgTap = { x: e.clientX, y: e.clientY, t: now, type: d.type };
-          if (stage && !d.poked) stage.poke(e.clientX, e.clientY);
+          if (stage) stage.poke(e.clientX, e.clientY);
         }
       }
     };
     addEventListener('pointerup', finishBgDrag);
     addEventListener('pointercancel', finishBgDrag);
-    addEventListener('blur', () => { cancelBgDrag?.(); });
+    addEventListener('blur', () => { cancelBgDrag?.(); endDrag(); });
     addEventListener('click', (e) => {
       if (performance.now() < suppressClickUntil && isBackground(e)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
@@ -807,24 +800,26 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       if (stage && isBackground(e)) { e.preventDefault(); triggerResetView(); }
     });
     addEventListener('wheel', (e) => {
-      if (!stage || (!document.body.classList.contains('scene-peek') && !(e.ctrlKey || e.metaKey)) || !isBackground(e)) return;
+      if (!stage || (!document.body.classList.contains('scene-peek') && !(e.ctrlKey || e.metaKey)) || !e.deltaY || !isBackground(e)) return;
       e.preventDefault();
       stage.zoom(Math.sign(e.deltaY) * 2.2);
     }, { passive: false });
-    let dragLast = null;
     pad.addEventListener('pointerdown', (e) => {
+      if (dragLast || bgDrag || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const now = performance.now();
       dragLast = {
         sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: now,
         samples: [{ x: e.clientX, y: e.clientY, t: now }],
-        vx: 0, vy: 0, moved: false, type: e.pointerType
+        vx: 0, vy: 0, moved: false, type: e.pointerType, id: e.pointerId
       };
       pad.setPointerCapture(e.pointerId);
+      document.body.classList.add('ui-retreat');
     });
     pad.addEventListener('pointermove', (e) => {
-      if (!dragLast || !stage) return;
+      if (!dragLast || dragLast.id !== e.pointerId || !stage) return;
       const dx = e.clientX - dragLast.x, dy = e.clientY - dragLast.y;
-      if (!dragLast.moved && Math.hypot(e.clientX - dragLast.sx, e.clientY - dragLast.sy) >= 5) {
+      if (!dragLast.moved) {
+        if (Math.hypot(e.clientX - dragLast.sx, e.clientY - dragLast.sy) < 5) return;
         dragLast.moved = true;
         lastPadTap = null;
       }
@@ -833,11 +828,13 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
     });
     const endDrag = (e) => {
       const d = dragLast;
+      if (!d || e && e.pointerId!==d.id) return;
       dragLast = null;
-      if (!d) return;
+      document.body.classList.remove('ui-retreat');
       const now = performance.now();
       if (d.moved) {
-        if (stage) stage.endDrag(now - d.t < 90 ? d.vx : 0, now - d.t < 90 ? d.vy : 0);
+        const fresh = e?.type === 'pointerup' && now - d.t < 90;
+        if (stage) stage.endDrag(fresh ? d.vx : 0, fresh ? d.vy : 0);
       } else if (e?.type === 'pointerup') {
         if (stage) stage.endDrag(0, 0);
         const isDoubleTap = lastPadTap && lastPadTap.type === d.type
@@ -851,15 +848,18 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
     };
     pad.addEventListener('pointerup', endDrag);
     pad.addEventListener('pointercancel', endDrag);
+    pad.addEventListener('lostpointercapture', endDrag);
     pad.addEventListener('dblclick', () => { triggerResetView(); });
-    pad.addEventListener('wheel', (e) => { e.preventDefault(); if (stage) stage.zoom(Math.sign(e.deltaY) * 2.2); }, { passive: false });
+    pad.addEventListener('wheel', (e) => { if (!e.deltaY || !stage) return; e.preventDefault(); stage.zoom(Math.sign(e.deltaY) * 2.2); }, { passive: false });
     pad.addEventListener('keydown', (e) => {
-      if (!stage) return;
+      if(!stage||!sceneKey(e))return;
+      if(e.key==='Home'){e.preventDefault();triggerResetView();return}
+      if(/[+=-]/.test(e.key)&&e.key.length===1){e.preventDefault();stage.zoom(e.key==='-'?2.2:-2.2);return}
       const step = { ArrowLeft: [26, 0], ArrowRight: [-26, 0], ArrowUp: [0, 20], ArrowDown: [0, -20] }[e.key];
       if (step) { e.preventDefault(); stage.drag(step[0], step[1]); stage.endDrag(); }
     });
     addEventListener('keydown', (e) => {
-      if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if(!sceneKey(e))return;
       const k = e.key.toLowerCase();
       if (!stage) return;
       if (k === 't') stage.toggleAtmosphere();
@@ -870,7 +870,6 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
   (() => {
     const panelBtn = document.getElementById('panelToggle');
     const peekBtn = document.getElementById('scenePeekBtn');
-    const pad = document.getElementById('orbitPad');
     const isMobileUi = () => document.body.dataset.layout === 'mobile' ||
       (document.body.dataset.layout !== 'desktop' && innerWidth < 1100);
     function syncPanel() {
@@ -920,11 +919,6 @@ header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
       if (document.body.classList.contains('scene-peek')) peekBtn?.click();
       else if (document.body.classList.contains('map-collapsed')) mapBtn?.click();
     });
-    if (pad) {
-      pad.addEventListener('pointerdown', () => document.body.classList.add('ui-retreat'));
-      ['pointerup','pointercancel','pointerleave'].forEach((ev) =>
-        pad.addEventListener(ev, () => document.body.classList.remove('ui-retreat')));
-    }
     const card = document.getElementById('decisionCard');
     if (card) new MutationObserver(() => {
       if (card.textContent && !card.textContent.includes('请输入真实门店')) {

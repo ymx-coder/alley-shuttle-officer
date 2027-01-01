@@ -8,6 +8,8 @@ export function makeCanvas(width = 300, height = 150) {
 // 同一张图只解码一次。各材质仍可独立设置色域、平铺和采样参数。
 // 解码完成的位图进入分帧上传队列，避免 20+ 张贴图在同一帧同步 texImage2D + generateMipmap 卡顿。
 const sources = new Map();
+const loadingSources = new Set();
+const failedSources = new Set();
 const swatches = new Map();
 const pending = [];
 const uploadQueue = [];
@@ -56,10 +58,28 @@ export function configureTextureUpload({ maxPerFrame = 2, isBusy = null, onUploa
     onUpload: typeof onUpload === 'function' ? onUpload : null,
     managed: Boolean(managed),
   };
+  if (uploadConfig.managed && fallbackFlushTimer) {
+    clearTimeout(fallbackFlushTimer);
+    fallbackFlushTimer = 0;
+  } else if (!uploadConfig.managed) scheduleFallbackUpload();
+  const installed = uploadConfig;
+  return () => {
+    if (uploadConfig === installed) configureTextureUpload({ managed: false });
+  };
 }
 
 export function pendingTextureUploadCount() {
   return uploadQueue.length;
+}
+
+export function textureLoadStatus() {
+  return loadingSources.size || uploadQueue.length ? 'loading' : failedSources.size ? 'failed' : 'ready';
+}
+
+function notifyTextureStatus() {
+  if (typeof globalThis.dispatchEvent === 'function') {
+    queueMicrotask(() => globalThis.dispatchEvent(new Event('stage-texture')));
+  }
 }
 
 export function drainTextureUploads(budget = uploadConfig.maxPerFrame, { force = false } = {}) {
@@ -74,7 +94,7 @@ export function drainTextureUploads(budget = uploadConfig.maxPerFrame, { force =
     // Reallocate before uploading the real mip chain. A distinct Source avoids
     // carrying the previous WebGLProperties version into the new storage.
     const previous = item.texture.image;
-    if (item.texture.userData.resizeOnUpload && previous &&
+    if (previous &&
         (previous.width !== item.bitmap.width || previous.height !== item.bitmap.height)) {
       item.texture.dispose();
       item.texture.source = new THREE.Source(item.bitmap);
@@ -85,9 +105,7 @@ export function drainTextureUploads(budget = uploadConfig.maxPerFrame, { force =
     }
     uploaded++;
   }
-  if (uploaded > 0 && typeof globalThis.dispatchEvent === 'function') {
-    globalThis.dispatchEvent(new Event('stage-texture'));
-  }
+  if (uploaded > 0) notifyTextureStatus();
   return uploaded;
 }
 
@@ -95,7 +113,7 @@ function scheduleFallbackUpload() {
   if (uploadConfig.managed || fallbackFlushTimer || !uploadQueue.length) return;
   fallbackFlushTimer = setTimeout(() => {
     fallbackFlushTimer = 0;
-    drainTextureUploads(uploadConfig.maxPerFrame, { force: true });
+    if (!uploadConfig.managed) drainTextureUploads(uploadConfig.maxPerFrame);
     if (uploadQueue.length) scheduleFallbackUpload();
   }, 16);
 }
@@ -116,21 +134,53 @@ function pump() {
   while (active < parallel && pending.length) {
     active++;
     const {url, resolve, reject} = pending.shift();
-    decode(url).then(resolve, reject).finally(() => {
+    decodeWithRetry(url).then(resolve, reject).finally(() => {
       active--;
       setTimeout(pump, 0);
     });
   }
 }
 
-async function decode(url) {
+// Limit the duration even when the underlying decoder itself cannot be aborted.
+export async function withAssetDeadline(operation, timeoutMs = 8000, onLate = null) {
+  const controller = new AbortController();
+  let timer;
+  let timedOut = false;
+  const work = Promise.resolve().then(() => operation(controller.signal)).then(value => {
+    if (timedOut) onLate?.(value);
+    return value;
+  });
+  try {
+    return await Promise.race([work, new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(new Error('Asset load deadline exceeded'));
+        controller.abort();
+      }, timeoutMs);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function decodeWithRetry(url) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await withAssetDeadline(signal => decode(url, signal), 8000, bitmap => bitmap?.close?.()); }
+    catch (err) {
+      if (attempt === 1) throw err;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+  }
+}
+
+async function decode(url, signal) {
   if (!globalThis.createImageBitmap) {
     const img = new Image();
     img.src = url;
     await img.decode();
     return img;
   }
-  const response = await fetch(url, { mode: 'same-origin', priority: 'low' });
+  const response = await fetch(url, { mode: 'same-origin', priority: 'low', signal });
   if (!response.ok) throw new Error('贴图读取失败');
   return createImageBitmap(await response.blob(), {
     imageOrientation:'flipY', premultiplyAlpha:'none', colorSpaceConversion:'none'
@@ -158,22 +208,34 @@ export function loadTexture(path, fallback) {
   if (url.origin !== new URL(import.meta.url).origin) throw new Error('舞台仅加载本站贴图');
   if (!globalThis.createImageBitmap && !globalThis.Image) return new THREE.Texture();
   const texture = new THREE.Texture(placeholder(path, fallback));
-  texture.userData.resizeOnUpload = /\/assets\/(v26\/|tower\/|landscape\/|detail-ship-)/.test(url.pathname);
   texture.flipY = !globalThis.createImageBitmap;
   if (texture.image) texture.needsUpdate = true;
   const hero = isHeroTexture(path);
   if (!sources.has(url.href)) {
-    sources.set(url.href, new Promise((resolve,reject) => {
+    loadingSources.add(url.href);
+    failedSources.delete(url.href);
+    notifyTextureStatus();
+    const taskPromise = new Promise((resolve,reject) => {
       const task = {url:url.href,resolve,reject};
       if (hero) pending.unshift(task);
       else pending.push(task);
       pump();
-    }));
+    }).then(bitmap => {
+      loadingSources.delete(url.href);
+      return bitmap;
+    }, err => {
+      loadingSources.delete(url.href);
+      failedSources.add(url.href);
+      if (sources.get(url.href) === taskPromise) sources.delete(url.href);
+      notifyTextureStatus();
+      throw err;
+    });
+    sources.set(url.href, taskPromise);
   }
   sources.get(url.href).then(bitmap => {
     enqueueTextureUpload(texture, bitmap, hero);
+    notifyTextureStatus();
   }, () => {
-    sources.delete(url.href);
     console.warn('贴图未就绪', url.pathname);
   });
   return texture;

@@ -111,7 +111,7 @@ function buildSystemPrompt() {
     '你是高德千舆空间智能到达裁决器，服务于深巷烟火小店行前30秒多模态接驳。',
     '严格规则：',
     '1. 只能从输入 entries 的真实字段与 landmarks 白名单中选择，禁止编造任何未出现的地标ID、路名或数值。',
-    '2. 转向动词必须严格服从每个拐角已锁定的几何 turn（左转/右转/直行），禁止左右反转。',
+    '2. 转向动词必须严格服从每个拐角已锁定的几何 turn（左转/右转/直行/折返），禁止左右反转。',
     '3. 当 scene 为 night（深夜夜宵）时，剔除银行、学校、政府机构、写字楼楼上办公等熄灯不可见POI；若某入口拐角无夜间亮灯显眼商铺（如24小时便利店、夜间餐饮、药房灯箱、酒店），必须将 abstain 设为 true、landmarkId 设为 null、confidence 设为 LOW_ABSTAIN。',
     '4. 综合权衡实时 tmcs 拥堵、掉头 detourM、步行街吸附 pedestrianSnapped、步行耗时 walkMin 以及 day/night/rain 情境：雨天提高无遮蔽步行惩罚，深夜优先亮灯显眼地标。',
     '5. 仅输出符合 JSON Schema 的纯 JSON 对象，rationale 控制在 80 字以内。'

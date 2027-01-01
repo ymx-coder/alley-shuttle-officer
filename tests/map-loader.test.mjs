@@ -89,8 +89,8 @@ test('第5轮收口：手机探店/地标/地图/天气声全流程、四场景�
     assert.ok(app.includes(api) || html.includes(api), api);
   }
 
-  // README 同步手机策略、四场景深链与 SW v7
-  for (const token of ['移动端策略与四场景深链', '1.25~2.0', 'alley-v28', 'app.bundle.css', '390px', '>=44px', '38,000', '27 架']) {
+  // README 同步现行 v49 手机策略、四场景与资源版本
+  for (const token of ['移动端', '深链', '1.25 至 2.0', 'alley-v49', 'app.bundle.css', '390 px', '不小于 44 px', '38,000', '45 架']) {
     assert.ok(readme.includes(token), `README 缺少同步项: ${token}`);
   }
 

@@ -10,6 +10,7 @@ const actions = new Set(['setWorld', 'prewarm', 'poke', 'drag', 'endDrag', 'zoom
 
 function updateView(next) {
   const changed = view && (next.width !== view.width || next.height !== view.height || next.dpr !== view.dpr);
+  const visibilityChanged = view && next.hidden !== view.hidden;
   view = next;
   self.innerWidth = next.width;
   self.innerHeight = next.height;
@@ -18,6 +19,7 @@ function updateView(next) {
   self.riverView = next.riverView || 'tour';
   self.weatherScene = next.scene || 'day';
   if (changed) self.dispatchEvent(new Event('resize'));
+  if (visibilityChanged) self.dispatchEvent(new Event('stage-visibility'));
 }
 
 // 立即回握：告知主线程 Worker 模块已拉起，缩短卡死检测窗口。
@@ -90,7 +92,7 @@ self.onmessage = async ({ data }) => {
         const [nextWorld, nextToken = 0] = next;
         if (nextWorld !== initialWorld || (Number(nextToken) || 0) > (Number(initialToken) || 0)) {
           try { await engine.setWorld(...next); }
-          catch (err) { postMessage({ error: String(err.message), action: 'setWorld', world: next }); }
+          catch (err) { postMessage({ error: String(err.message), action: 'setWorld', world: nextWorld, token: nextToken }); }
         }
       }
       if (queuedEngaged) {
@@ -105,12 +107,12 @@ self.onmessage = async ({ data }) => {
         if (data.type === 'setWorld' && Array.isArray(data.args)) {
           const incomingToken = Number(data.args[1]) || 0;
           const prevToken = Number(queuedWorld?.[1]) || 0;
-          if (!queuedWorld || incomingToken === 0 || incomingToken >= prevToken) queuedWorld = data.args;
+          if (!queuedWorld || (incomingToken >= prevToken && (incomingToken === 0 || incomingToken !== prevToken || data.args[0] === queuedWorld[0]))) queuedWorld = data.args;
         }
         else if (data.type === 'markEngaged') queuedEngaged = true;
       } else {
         try { await engine[data.type]?.(...(data.args || [])); }
-        catch (err) { postMessage({ error: String(err.message), action: data.type, world: data.args?.[0] }); }
+        catch (err) { postMessage({ error: String(err.message), action: data.type, world: data.args?.[0], token: data.args?.[1] }); }
       }
     }
   } catch (err) {
