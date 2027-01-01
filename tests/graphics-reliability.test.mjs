@@ -463,3 +463,82 @@ test('async composer completion invalidates a reduced-mode frame; a disposed sta
   assert.equal(Boolean(ctx.composer),!disposedBeforeResolve);
  }
 });
+
+test('temporarily collapsed viewport never gives the scene camera a non-finite aspect',()=>{
+ const src=fs.readFileSync(new URL('../src/stage3d.js',import.meta.url),'utf8');
+ const start=src.indexOf('  function frameViewport()');
+ const end=src.indexOf('  let appliedW',start);
+ const ctx={innerWidth:0,innerHeight:0,current:{},camera:{aspect:1,setViewOffset(){},clearViewOffset(){},updateProjectionMatrix(){}}};
+ vm.runInNewContext(src.slice(start,end)+'\nthis.frameViewport=frameViewport;',ctx);
+ ctx.frameViewport();
+ assert.ok(Number.isFinite(ctx.camera.aspect)&&ctx.camera.aspect>0);
+});
+test('resizing across the compact breakpoint recomputes the render resolution without rebuilding scene geometry',()=>{
+ const src=fs.readFileSync(new URL('../src/stage3d.js',import.meta.url),'utf8');
+ const start=src.indexOf('  function resize()');
+ const end=src.indexOf('  let resizeTimer',start);
+ const dprGovernor=createDprGovernor({devicePixelRatio:2,compact:false});
+ let sizeCalls=[],disposals=0;
+ const ctx={innerWidth:1280,innerHeight:900,devicePixelRatio:2,compact:false,mobileLow:false,
+   dprCap:1.5,economy:false,canMsaaBypass:false,isCoarse:()=>false,lowMobileHardware:false,
+   dprGovernor,renderer:{capabilities:{isWebGL2:true}},navigator:{},
+   syncSurfaceSize:(dpr,options)=>sizeCalls.push({dpr,options}),activeMsaaBypass:false,disposeFastPass(){disposals++;}};
+ vm.runInNewContext(src.slice(start,end)+'\nthis.resize=resize;',ctx);
+ ctx.innerWidth=390;ctx.innerHeight=844;ctx.resize();
+ assert.equal(dprGovernor.policy.cap,2);
+ assert.equal(ctx.canMsaaBypass,true);
+ assert.equal(sizeCalls.at(-1).options.force,true);
+ ctx.innerWidth=1280;ctx.innerHeight=900;ctx.resize();
+ assert.equal(dprGovernor.policy.cap,1.5);
+ assert.equal(ctx.canMsaaBypass,false);
+ assert.equal(sizeCalls.at(-1).options.force,true);
+ assert.equal(disposals,1);
+});
+
+test('restoring a WebGL context frees the old fast-pass target, material and quad exactly once',()=>{
+ const src=fs.readFileSync(new URL('../src/stage3d.js',import.meta.url),'utf8');
+ const start=src.indexOf('  const onContextRestored =');
+ const end=src.indexOf('  canvas.addEventListener',start);
+ const helperStart=src.indexOf('  function disposeFastPass()');
+ const helperEnd=helperStart>=0?src.indexOf('  const hasNativeAntialias',helperStart):-1;
+ const calls={target:0,material:0,geometry:0};
+ const ctx={compiledWorlds:new Set(['aurora']),panorama:{invalidate(){}},
+   fastTarget:{dispose(){calls.target++;}},fastPassMat:{dispose(){calls.material++;}},
+   fastPassGeometry:{dispose(){calls.geometry++;}},fastPassScene:{},fastPassCam:{},
+   forceRender:false,worlds:{},currentName:'aurora'};
+ vm.runInNewContext((helperStart>=0?src.slice(helperStart,helperEnd):'')+src.slice(start,end)+'\nthis.restore=onContextRestored;',ctx);
+ ctx.restore();
+ ctx.restore();
+ assert.deepEqual(calls,{target:1,material:1,geometry:1});
+ assert.equal(ctx.fastTarget,null);
+ assert.equal(ctx.fastPassMat,null);
+ assert.equal(ctx.fastPassGeometry,null);
+ assert.equal(ctx.fastPassScene,null);
+ assert.equal(ctx.fastPassCam,null);
+});
+
+test('hybrid device pointer quality follows active media query rather than mere touch capability',()=>{
+ const source=fs.readFileSync(new URL('../src/stage-host.js',import.meta.url),'utf8');
+ const start=source.indexOf('const hasCoarsePointer =');
+ const end=source.indexOf('const viewport =',start);
+ let coarse=false;
+ const ctx={window:{ontouchstart:null},globalThis:{matchMedia:()=>({matches:coarse})}};
+ vm.runInNewContext(source.slice(start,end)+'\nthis.coarse=hasCoarsePointer;',ctx);
+ assert.equal(ctx.coarse(),false);
+ coarse=true;assert.equal(ctx.coarse(),true);
+ ctx.globalThis.matchMedia=undefined;assert.equal(ctx.coarse(),true);
+});
+test('worker updates viewport mode on pointer capability change without a geometric resize',()=>{
+ const source=fs.readFileSync(new URL('../src/stage-worker.js',import.meta.url),'utf8');
+ const start=source.indexOf('function updateView(');
+ const end=source.indexOf('postMessage({ phase:',start);
+ const events=[],ctx={view:null,self:{dispatchEvent:e=>events.push(e.type)},Event};
+ vm.runInNewContext(source.slice(start,end)+'\nthis.update=updateView;',ctx);
+ const base={width:1280,height:900,dpr:2,hidden:false,reduced:false};
+ ctx.update({...base,coarse:false});
+ ctx.update({...base,coarse:true});
+ ctx.update({...base,coarse:true});
+ ctx.update({...base,coarse:false});
+ assert.deepEqual(events,['resize','resize']);
+ assert.equal(ctx.self.coarsePointer,false);
+});

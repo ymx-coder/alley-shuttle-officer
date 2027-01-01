@@ -9,7 +9,7 @@ const actions = new Set(['setWorld', 'prewarm', 'poke', 'drag', 'endDrag', 'zoom
   'toggleWireframe', 'yieldInterface', 'markEngaged', 'addLongTasks']);
 
 function updateView(next) {
-  const changed = view && (next.width !== view.width || next.height !== view.height || next.dpr !== view.dpr);
+  const changed = view && (next.width !== view.width || next.height !== view.height || next.dpr !== view.dpr || next.coarse !== view.coarse);
   const visibilityChanged = view && next.hidden !== view.hidden;
   const motionChanged = view && next.reduced !== view.reduced;
   view = next;

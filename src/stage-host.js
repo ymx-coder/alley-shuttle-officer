@@ -8,12 +8,14 @@ const WORKER_LOAD_TIMEOUT_MS = 7500;
 const WORKER_INIT_TIMEOUT_MS = 4500;
 const WORKER_SKIP_KEY = 'alley-worker-gl-fail';
 
+// A touchscreen on a desktop does not make its active pointer coarse.
+const hasCoarsePointer = () => globalThis.matchMedia?.('(pointer:coarse)')?.matches ?? ('ontouchstart' in window);
 const viewport = () => ({
   width: innerWidth,
   height: innerHeight,
   dpr: devicePixelRatio,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-  coarse: matchMedia?.('(pointer:coarse)').matches || 'ontouchstart' in window,
+  coarse: hasCoarsePointer(),
   scenic: document.body.classList.contains('scene-peek') || !document.getElementById('worldPicker')?.hidden,
   hidden: document.hidden,
   riverView: document.body.dataset.riverView || 'tour',
@@ -150,6 +152,9 @@ async function workerStage(canvas, options) {
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   if (motionQuery.addEventListener) motionQuery.addEventListener('change', notify);
   else motionQuery.addListener?.(notify);
+  const coarseQuery = matchMedia('(pointer:coarse)');
+  if (coarseQuery.addEventListener) coarseQuery.addEventListener('change', notify);
+  else coarseQuery.addListener?.(notify);
   addEventListener('resize', notify);
   document.addEventListener('visibilitychange', notify);
   const observer = new MutationObserver(notify);
@@ -186,6 +191,8 @@ async function workerStage(canvas, options) {
       observer.disconnect();
       if (motionQuery.removeEventListener) motionQuery.removeEventListener('change', notify);
       else motionQuery.removeListener?.(notify);
+      if (coarseQuery.removeEventListener) coarseQuery.removeEventListener('change', notify);
+      else coarseQuery.removeListener?.(notify);
       removeEventListener('resize', notify);
       document.removeEventListener('visibilitychange', notify);
       worker.terminate();
@@ -218,7 +225,7 @@ export async function initStage(canvas, options) {
       ...options,
       initialWorld,
       initialToken,
-      coarse: () => matchMedia?.('(pointer:coarse)').matches || 'ontouchstart' in window
+      coarse: () => hasCoarsePointer()
     });
     canvas.dataset.thread = 'main';
     const latestWorld = options.getInitialWorld ? options.getInitialWorld() : initialWorld;
