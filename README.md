@@ -116,3 +116,8 @@ DEMO_WHITELIST_TOKEN=可选演示白名单令牌
 开源版已移除：版权 BGM 音频文件（src/assets/bgm.mp3 / bgm.webm，需自备）、签名声明文档、截图与源码压缩包。API Key 不在仓库内，按 `.env.example` 自行配置高德 Web服务 / JS API Key 与千舆连接。
 
 License: MIT（第三方 vendor 库遵循各自许可）
+
+
+## 测试背景音乐
+
+《青花瓷》（仅注明歌名，未上传音乐文件）
