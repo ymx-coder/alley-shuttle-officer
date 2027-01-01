@@ -336,3 +336,29 @@ export function createFrameProbe({ windowSize = 60, longTaskThresholdMs = 50 } =
 
   return { record, addLongTasks, snapshot };
 }
+
+
+// A renderer can switch between continuous and on-demand frames without
+// ever owning two pending callbacks. The generation also discards callbacks
+// delivered after cancellation by a host.
+export function createStageFrameScheduler({ request, cancel, draw, keepRunning }) {
+  let pending = null;
+  let generation = 0;
+  let disposed = false;
+  function wake() {
+    if (disposed || pending !== null) return;
+    const token = ++generation;
+    pending = request(now => {
+      if (disposed || token !== generation) return;
+      pending = null;
+      draw(now);
+      if (token === generation && keepRunning(now)) wake();
+    });
+  }
+  function stop() {
+    ++generation;
+    if (pending !== null) cancel(pending);
+    pending = null;
+  }
+  return { wake, stop, dispose() { disposed = true; stop(); } };
+}

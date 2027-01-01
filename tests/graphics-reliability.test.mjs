@@ -344,3 +344,122 @@ test('keyboard camera shortcut has zoom/reset but ignores modified key chords',(
  dispatch('keydown',{key:'t',isComposing:true});
  assert.deepEqual(calls,[['zoom',-2.2],['zoom',2.2],['resetView']]);
 });
+
+function manualFrames() {
+ const pending=new Map();
+ let next=0;
+ return {pending, request(fn){const id=++next;pending.set(id,fn);return id;},
+  cancel(id){pending.delete(id);},
+  step(t){const entry=[...pending.entries()][0];assert.ok(entry);pending.delete(entry[0]);entry[1](t);}};
+}
+test('on-demand frame scheduler coalesces 100 invalidations and rejects a cancelled late callback',async()=>{
+ const {createStageFrameScheduler}=await import('../src/cinematic.js');
+ const clock=manualFrames();
+ let reduced=false,draws=0;
+ const scheduler=createStageFrameScheduler({...clock,draw:()=>{draws++;},keepRunning:()=>!reduced});
+ for(let i=0;i<100;i++)scheduler.wake();
+ assert.equal(clock.pending.size,1);
+ clock.step(16);
+ assert.equal(draws,1);
+ assert.equal(clock.pending.size,1);
+ const late=[...clock.pending.values()][0];
+ reduced=true;scheduler.stop();scheduler.wake();
+ late(32);
+ assert.equal(draws,1);
+ assert.equal(clock.pending.size,1);
+ clock.step(32);
+ assert.equal(draws,2);
+ assert.equal(clock.pending.size,0);
+ reduced=false;scheduler.wake();
+ clock.step(48);
+ assert.equal(draws,3);
+ assert.equal(clock.pending.size,1);
+ const final=[...clock.pending.values()][0];
+ scheduler.dispose();final(64);scheduler.wake();
+ assert.equal(draws,3);
+ assert.equal(clock.pending.size,0);
+});
+test('live motion preference cancels inertia and stale animation then restores continuous rendering',async()=>{
+ const {createStageFrameScheduler}=await import('../src/cinematic.js');
+ const source=fs.readFileSync(new URL('../src/stage3d.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function requestStageFrame()');
+ const end=source.indexOf('  motionQuery?.addEventListener',start);
+ let preference=false,draws=0,textureChanges=0,clears=0;
+ const clock=manualFrames(),ctx={disposed:false,REDUCED:false,forceRender:false,
+  reducedPokeTimer:1,reducedPokeUntil:9999,readReducedMotion:()=>preference,
+  clearTimeout(){clears++;},resetFrameClock(){},configureStageTextures(){textureChanges++;},
+  orbit:{velAz:2,velPol:.5},pokeState:{world:'aurora'},worldBlend:.4,
+  exposureTarget:2,renderer:{toneMappingExposure:1},
+  scene:{fog:{color:{copy(){}},near:10,far:50}},fogTarget:{color:{},near:30,far:120},
+  panorama:{invalidate(){}},globalThis:{}};
+ ctx.frameScheduler=createStageFrameScheduler({...clock,draw(){draws++;},keepRunning:()=>!ctx.REDUCED});
+ vm.runInNewContext(source.slice(start,end)+'\nthis.change=onMotionPreferenceChanged;this.invalidate=requestStageFrame;',ctx);
+ ctx.invalidate();
+ preference=true;
+ ctx.change();
+ assert.equal(ctx.REDUCED,true);
+ assert.equal(ctx.orbit.velAz,0);
+ assert.equal(ctx.orbit.velPol,0);
+ assert.equal(ctx.reducedPokeUntil,0);
+ assert.equal(ctx.pokeState.world,null);
+ assert.equal(ctx.worldBlend,1);
+ assert.equal(ctx.scene.fog.far,120);
+ assert.equal(ctx.renderer.toneMappingExposure,2);
+ assert.equal(clears,1);
+ assert.equal(textureChanges,1);
+ clock.step(100);
+ assert.equal(draws,1);
+ assert.equal(clock.pending.size,0);
+ // Late composer or texture invalidations still draw exactly once in reduced mode.
+ for(let i=0;i<100;i++)ctx.invalidate();
+ clock.step(116);
+ assert.equal(draws,2);
+ assert.equal(clock.pending.size,0);
+ preference=false;ctx.change();clock.step(132);
+ assert.equal(ctx.REDUCED,false);
+ assert.equal(draws,3);
+ assert.equal(clock.pending.size,1);
+ ctx.change();
+ assert.equal(textureChanges,2);
+ ctx.frameScheduler.dispose();
+});
+test('worker viewport forwards reduced-motion changes even if dimensions remain unchanged',()=>{
+ const source=fs.readFileSync(new URL('../src/stage-worker.js',import.meta.url),'utf8');
+ const start=source.indexOf('function updateView(');
+ const end=source.indexOf('postMessage({ phase:',start);
+ const events=[],ctx={view:null,self:{dispatchEvent:e=>events.push(e.type)},Event};
+ vm.runInNewContext(source.slice(start,end)+'\nthis.update=updateView;',ctx);
+ const base={width:390,height:844,dpr:2,hidden:false,coarse:true};
+ ctx.update({...base,reduced:false});
+ ctx.update({...base,reduced:true});
+ ctx.update({...base,reduced:true});
+ ctx.update({...base,reduced:false});
+ assert.deepEqual(events,['stage-motion','stage-motion']);
+ assert.equal(ctx.self.reducedMotion,false);
+});
+
+test('async composer completion invalidates a reduced-mode frame; a disposed stage does not draw late results',async()=>{
+ const source=fs.readFileSync(new URL('../src/stage3d.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function requestEffects()');
+ const end=source.indexOf('  let disposed',start);
+ for(const disposedBeforeResolve of [false,true]){
+  let resolve,draws=0;
+  class Composer {
+   constructor(){this.renderTarget1={};this.renderTarget2={};}
+   addPass(){} setPixelRatio(){} setSize(){} dispose(){}
+  }
+  class Pass{}
+  const ctx={effectsRequested:false,compact:false,economy:false,weakNetwork:false,lowMemory:false,
+   innerWidth:1280,innerHeight:800,dpr:1,disposed:false,composer:null,scene:{},camera:{},renderer:{},
+   THREE:{WebGLRenderTarget:class{},HalfFloatType:0,Vector2:class{}},gl:{getExtension:()=>false},
+   loadPostprocessing:()=>new Promise(r=>{resolve=r;}),requestStageFrame:()=>{draws++;}};
+  vm.runInNewContext(source.slice(start,end)+'\nthis.request=requestEffects;',ctx);
+  ctx.request();
+  ctx.disposed=disposedBeforeResolve;
+  resolve({EffectComposer:Composer,RenderPass:Pass,UnrealBloomPass:Pass,OutputPass:Pass});
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(draws,disposedBeforeResolve?0:1);
+  assert.equal(Boolean(ctx.composer),!disposedBeforeResolve);
+ }
+});

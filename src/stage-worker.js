@@ -11,15 +11,18 @@ const actions = new Set(['setWorld', 'prewarm', 'poke', 'drag', 'endDrag', 'zoom
 function updateView(next) {
   const changed = view && (next.width !== view.width || next.height !== view.height || next.dpr !== view.dpr);
   const visibilityChanged = view && next.hidden !== view.hidden;
+  const motionChanged = view && next.reduced !== view.reduced;
   view = next;
   self.innerWidth = next.width;
   self.innerHeight = next.height;
   self.devicePixelRatio = next.dpr;
   self.coarsePointer = Boolean(next.coarse);
+  if (typeof next.reduced === 'boolean') self.reducedMotion = next.reduced;
   self.riverView = next.riverView || 'tour';
   self.weatherScene = next.scene || 'day';
   if (changed) self.dispatchEvent(new Event('resize'));
   if (visibilityChanged) self.dispatchEvent(new Event('stage-visibility'));
+  if (motionChanged) self.dispatchEvent(new Event('stage-motion'));
 }
 
 // 立即回握：告知主线程 Worker 模块已拉起，缩短卡死检测窗口。
@@ -29,7 +32,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'start') {
       updateView(data.view);
-      self.reducedMotion = data.reduced;
+      self.reducedMotion = data.view.reduced ?? data.reduced;
       if (data.threeUrl) self.__alleyThreeUrl = data.threeUrl;
 
       // 1) 零字节前置检查：先测离屏 WebGL2 上下文是否可用，

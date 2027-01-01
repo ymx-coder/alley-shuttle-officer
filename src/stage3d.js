@@ -5,7 +5,7 @@ import { configureTextureUpload, drainTextureUploads, makeCanvas, pendingTexture
 import THREE, { loadPostprocessing, loadSparkModule } from './three-runtime.js';
 import { mergeGeometries } from './three-utils.js';
 import { archwaySteps, microTexture } from './archway.js';
-import { WORLD_NAMES, createDprGovernor, createFrameProbe, createSwitchRaceGuard, evaluatePrewarmGate, materialRoughness, pulseEnvelope, subjectHit, transitionAmount } from './cinematic.js';
+import { WORLD_NAMES, createDprGovernor, createFrameProbe, createStageFrameScheduler, createSwitchRaceGuard, evaluatePrewarmGate, materialRoughness, pulseEnvelope, subjectHit, transitionAmount } from './cinematic.js';
 import { rand, pick, SPLAT_MATS, splatCloud, starField, snowfall, streakField, tickSnow, auroraCurtain, snowHeight } from './stage-helpers.js';
 const builders = {
   aurora: auroraSteps,
@@ -34,7 +34,8 @@ import { detailMap, metalSurface, groundContactMap } from './detail-materials.js
 import { polarBasin, polarIceLake, winterRefuges, spruceSteps, newSpruceMaterials, sledSteps, buildPolarCockpit, polarTrackDetails, polarSledShadow, polarSledShadows, polarTexture, polarAuroraCurtain, polarAuroraCurtainBatch, polarSnowRelief, polarTreeShadows } from './polar-detail-v6.js';
 import { shipDetailSteps, buildShipBedding, earthTexture, earthMaskTexture, earthReliefTexture, moonReliefTexture, planetRidgeTextures, giftBox, shipStars } from './ship-detail-v6.js';
 import { spruceGeometry, roundedVolume, ribbonStrip, foldedFabric, forestPlan, wrapBand, drapedQuilt } from './world-detail.js';
-const REDUCED = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? !!globalThis.reducedMotion;
+const readReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? !!globalThis.reducedMotion;
+let REDUCED = readReducedMotion();
 function complete(steps) {
   let result;
   do { result = steps.next(); } while (!result.done);
@@ -1889,6 +1890,7 @@ export function deToy(root) {
   });
 }
 export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPresented, onStatusFlush, initialToken = 0, initialWorld='spaceship', scenic, hidden, coarse, context, engaged=false } = {}) {
+  REDUCED = readReducedMotion();
   let currentName = WORLD_NAMES.includes(initialWorld) ? initialWorld : 'spaceship';
   const isScenic = scenic || (() => document.body.classList.contains('scene-peek') || !document.getElementById?.('worldPicker')?.hidden);
   const isHidden = hidden || (() => document.hidden);
@@ -2063,7 +2065,7 @@ export async function initStage(canvas, { onOrbit, onTelemetry, onSplats, onPres
         if (disposed) { nextComposer.dispose(); return; }
         nextComposer.setSize(innerWidth,innerHeight);
         composer = nextComposer;
-        forceRender = true;
+        requestStageFrame();
       } catch { composer = null; }
     }).catch(() => { composer = null; });
   }
@@ -2166,6 +2168,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   let atmosphere = true;
   let wireframe = false;
   let reducedPokeUntil=0;
+  let reducedPokeTimer=0;
   // 生成器只在断点暂停。切换时保留游标，回到同一场景不重复造网格。
   const cursors = new Map();
   const nextTask = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
@@ -2337,12 +2340,17 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     return disposed || !current || isHidden() || isDragOrAnimBusy(now)
       || now < yieldUntil || Boolean(status.switching);
   };
-  const releaseTextureUpload = configureTextureUpload({
-    maxPerFrame: economy ? 8 : (compact ? 4 : 6),
-    isBusy: () => disposed || orbit.dragging || Boolean(status.switching),
-    onUpload: (tex) => { if (!disposed) renderer.initTexture?.(tex); },
-    managed: !REDUCED,
-  });
+  let releaseTextureUpload;
+  function configureStageTextures() {
+    releaseTextureUpload?.();
+    releaseTextureUpload = configureTextureUpload({
+      maxPerFrame: economy ? 8 : (compact ? 4 : 6),
+      isBusy: () => disposed || orbit.dragging || Boolean(status.switching),
+      onUpload: (tex) => { if (!disposed) renderer.initTexture?.(tex); },
+      managed: !REDUCED,
+    });
+  }
+  configureStageTextures();
   const nextFrame = () => new Promise((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 16);
@@ -2702,11 +2710,12 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     if (REDUCED) {
       if(current.hitTargets){
         reducedPokeUntil=performance.now()+3220;
-        cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop);
+        last=performance.now();frameScheduler.wake();
       }else{
         renderFrame(pokeState.at+0.5,0.016);
         const triggered=pokeState.count;
-        setTimeout(()=>{if(pokeState.count===triggered)renderFrame(performance.now()/1000,0.016);},3250);
+        clearTimeout(reducedPokeTimer);
+        reducedPokeTimer=setTimeout(()=>{if(!disposed&&REDUCED&&pokeState.count===triggered)requestStageFrame();},3250);
       }
     }
     return pokeState.hit;
@@ -2873,7 +2882,10 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
     return hits[0]?.object?.userData?.gift || null;
   }
   let last = performance.now();
-  let raf = 0;
+  const frameScheduler = createStageFrameScheduler({
+    request: cb => requestAnimationFrame(cb), cancel: id => cancelAnimationFrame(id),
+    draw: now => loop(now), keepRunning: now => !REDUCED || now < reducedPokeUntil
+  });
   let wasOrbitDragging = false;
   let frameCounter = 0;
   const _ride = { speed: 72, camX: 0, roll: 0, yaw: 0, cameraPosition: null };
@@ -3081,9 +3093,38 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   const resetFrameClock = () => { last = performance.now(); };
   globalThis.document?.addEventListener('visibilitychange', resetFrameClock);
   addEventListener('stage-visibility', resetFrameClock);
+  function requestStageFrame() {
+    if (disposed) return;
+    forceRender = true;
+    frameScheduler.wake();
+  }
+  const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function onMotionPreferenceChanged() {
+    const next = readReducedMotion();
+    if (disposed || REDUCED === next) return;
+    REDUCED = next;
+    frameScheduler.stop();
+    clearTimeout(reducedPokeTimer);
+    reducedPokeUntil = 0;
+    resetFrameClock();
+    configureStageTextures();
+    if (REDUCED) {
+      orbit.velAz = orbit.velPol = 0;
+      pokeState.world = null;
+      worldBlend = 1;
+      renderer.toneMappingExposure = exposureTarget;
+      scene.fog.color.copy(fogTarget.color);
+      scene.fog.near = fogTarget.near;
+      scene.fog.far = fogTarget.far;
+    }
+    panorama?.invalidate();
+    requestStageFrame();
+  }
+  motionQuery?.addEventListener?.('change', onMotionPreferenceChanged);
+  if (!motionQuery?.addEventListener) motionQuery?.addListener?.(onMotionPreferenceChanged);
+  addEventListener('stage-motion', onMotionPreferenceChanged);
   function loop(now) {
-    if(REDUCED&&now>=reducedPokeUntil){renderFrame(now/1000,0.016);raf=0;return;}
-    raf = requestAnimationFrame(loop);
+    if (REDUCED && now >= reducedPokeUntil) { renderFrame(now / 1000, 0); return; }
     const pulseActive=currentPulse(now/1000).age<3.2;
     const angularMotion=orbit.dragging||Math.abs(orbit.az-orbit.tAz)>.003||Math.abs(orbit.pol-orbit.tPol)>.003||Math.abs(orbit.dist-orbit.tDist)>.02||Math.abs(orbit.velAz)>.003||Math.abs(orbit.velPol)>.003;
     const transitioning = worldBlend < 0.995;
@@ -3126,7 +3167,7 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
   }
   syncSurfaceSize(dpr, { force: true, renderNow: false });
   setWorld(currentName, initialToken, true).catch(err => console.warn('舞台构建失败', err.message));
-  if (!REDUCED) raf = requestAnimationFrame(loop);
+  if (!REDUCED) frameScheduler.wake();
   return {
     setWorld, prewarm, yieldInterface, markEngaged, status,
     addLongTasks: (n) => frameProbe.addLongTasks(n),
@@ -3194,7 +3235,11 @@ const shadowRes = innerWidth < 820 ? 1024 : 2048;
       prewarmQueue.length = 0;
       clearTimeout(prewarmTimer);
       clearTimeout(sparkTimer);
-      cancelAnimationFrame(raf);
+      frameScheduler.dispose();
+      clearTimeout(reducedPokeTimer);
+      motionQuery?.removeEventListener?.('change', onMotionPreferenceChanged);
+      if (!motionQuery?.removeEventListener) motionQuery?.removeListener?.(onMotionPreferenceChanged);
+      removeEventListener('stage-motion', onMotionPreferenceChanged);
       clearTimeout(resizeTimer);
       removeEventListener('resize', onWindowResize);
       removeEventListener('stage-texture', refreshTextures);

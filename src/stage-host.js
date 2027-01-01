@@ -12,6 +12,7 @@ const viewport = () => ({
   width: innerWidth,
   height: innerHeight,
   dpr: devicePixelRatio,
+  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   coarse: matchMedia?.('(pointer:coarse)').matches || 'ontouchstart' in window,
   scenic: document.body.classList.contains('scene-peek') || !document.getElementById('worldPicker')?.hidden,
   hidden: document.hidden,
@@ -146,6 +147,9 @@ async function workerStage(canvas, options) {
   }
 
   const notify = () => worker.postMessage({ type: 'view', view: viewport() });
+  const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  if (motionQuery.addEventListener) motionQuery.addEventListener('change', notify);
+  else motionQuery.addListener?.(notify);
   addEventListener('resize', notify);
   document.addEventListener('visibilitychange', notify);
   const observer = new MutationObserver(notify);
@@ -180,6 +184,8 @@ async function workerStage(canvas, options) {
     get interaction() { return interaction; },
     dispose() {
       observer.disconnect();
+      if (motionQuery.removeEventListener) motionQuery.removeEventListener('change', notify);
+      else motionQuery.removeListener?.(notify);
       removeEventListener('resize', notify);
       document.removeEventListener('visibilitychange', notify);
       worker.terminate();
