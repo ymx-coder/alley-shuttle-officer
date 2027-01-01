@@ -1,0 +1,10 @@
+.env
+src/config.local.js
+node_modules
+eval
+tests
+docs
+scripts
+all-source*.txt
+part-*.txt
+*.zip

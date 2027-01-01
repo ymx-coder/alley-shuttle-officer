@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "{index.html,sw.js,src/*.js,src/*.part*,src/*.css,src/assets/**/*.webp,src/assets/**/*.part*,src/assets/**/*.js,src/assets/**/*.png,src/assets/**/*.glb,src/assets/*.mp3,src/assets/*.webm,src/vendor/*.part*,src/vendor/addons/**/*.js,README.md,SKILL.md,mcp.json}",
+      "excludeFiles": "{.env*,src/config.local.js,eval/blind-key.json,docs/**,tests/**,tools/**}"
+    }
+  },
+  "regions": [
+    "hkg1"
+  ]
+}

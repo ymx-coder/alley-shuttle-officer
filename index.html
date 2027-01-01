@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" id="viewportMeta" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script>
+    (() => {
+      let layout = new URLSearchParams(location.search).get('layout');
+      if (layout !== 'desktop' && layout !== 'mobile') {
+        try { layout = localStorage.getItem('alley-layout'); } catch (e) { layout = null; }
+      }
+      if (layout !== 'desktop' && layout !== 'mobile') layout = 'auto';
+      window.__alleyLayout = layout;
+      if (location.hostname.endsWith('.netlify.app')) document.documentElement.classList.add('netlify-badge');
+      if (layout === 'desktop') {
+        document.getElementById('viewportMeta').setAttribute('content', 'width=1280,viewport-fit=cover');
+      }
+    })();
+  </script>
+  <title>巷口接驳官 · 深巷烟火小店行前30秒到达决策</title>
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.min.js"}}
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="dns-prefetch" href="https://fastly.jsdelivr.net">
+  <link rel="preconnect" href="https://webapi.amap.com" crossorigin>
+  <link rel="preconnect" href="https://restapi.amap.com" crossorigin>
+  <link rel="preconnect" href="https://vdata.amap.com" crossorigin>
+  <link rel="dns-prefetch" href="https://webrd01.is.autonavi.com">
+  <link rel="dns-prefetch" href="https://webrd02.is.autonavi.com">
+  <link rel="dns-prefetch" href="https://webrd03.is.autonavi.com">
+  <link rel="dns-prefetch" href="https://webrd04.is.autonavi.com">
+  <link rel="modulepreload" href="./src/stage-host.js">
+  <link rel="modulepreload" href="./src/stage-worker.js">
+  <link rel="modulepreload" href="./src/three-runtime.js">
+  <link rel="modulepreload" href="./src/vendor/three.module.min.js">
+  <link rel="modulepreload" href="./src/stage3d.js">
+  <style id="criticalCss">
+    :root{--bg:#0e1015;--surface:#171a22;--surface-2:#1f232e;--border:#2c3140;--text:#f3f1eb;--muted:#a1a6b4;--amber:#f59e0b}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+    body[data-world="aurora"]{background:radial-gradient(1100px 620px at 18% -8%,rgba(52,255,178,.28),transparent 62%),radial-gradient(900px 560px at 88% 0%,rgba(150,90,255,.30),transparent 60%),linear-gradient(180deg,#04121f 0%,#071a2b 46%,#0b2438 100%)}
+    body[data-world="spaceship"]{background:radial-gradient(1000px 600px at 82% -6%,rgba(255,166,66,.30),transparent 62%),radial-gradient(820px 520px at 8% 4%,rgba(90,170,255,.24),transparent 60%),linear-gradient(180deg,#120a08 0%,#1b100b 48%,#0a1424 100%)}
+    body[data-world="landscape"]{background:linear-gradient(155deg,#91c2bb,#284c46 55%,#0f282b)}
+    body[data-world="tower"]{background:radial-gradient(ellipse at 30% 65%,#345b81,#1b2141 48%,#0d1025)}
+    body:not(.scene-live) #stageCanvas{opacity:0!important;transition:none}
+    body.scene-live #stageCanvas{transition:none}
+    #stageCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;transition:opacity .6s;pointer-events:none}
+    #worldPicker{position:fixed;inset:0;z-index:50;display:grid;justify-items:center;padding:max(clamp(22px,5vh,50px),calc(16px + env(safe-area-inset-top))) max(16px,calc(12px + env(safe-area-inset-right))) max(26px,calc(16px + env(safe-area-inset-bottom))) max(16px,calc(12px + env(safe-area-inset-left)));overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,rgba(5,11,20,.54) 0%,rgba(5,11,20,.16) 20%,transparent 30%,transparent 62%,rgba(5,9,16,.56) 100%);touch-action:none}
+    #worldPicker[hidden],#stageControls[hidden],#rideHud[hidden],#stageHint[hidden]{display:none}
+    .picker-card{width:100%;max-width:min(1080px,92vw);display:flex;flex-direction:column;text-align:center;gap:12px;color:#fff9ec;transition:opacity .3s ease}
+    .picker-intro{text-shadow:0 2px 14px rgba(0,0,0,.92),0 1px 4px rgba(0,0,0,.95)}
+    .picker-intro h2{font:700 clamp(32px,3.2vw,46px)/1.25 "Songti SC","STSong","Noto Serif CJK SC",serif;letter-spacing:.11em;margin:0 0 10px}
+    .picker-intro p{margin:0;line-height:1.6;font-size:18px;font-weight:600}
+    .picker-intro .picker-limit{color:#f6e6d0;font-size:14px;font-weight:500;margin-top:4px}
+    .picker-drag-hint{display:flex;align-items:center;gap:9px;margin:auto auto 2px;padding:6px 14px;font-size:13px;border-radius:20px;color:#ffedd3;background:#060b13b8}
+    .picker-drag-hint::before{content:"⟳";font:18px/1 sans-serif}
+    .picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .choice-aurora{--tone:#8ff9db;--shade:#123d44}.choice-ship{--tone:#ffd5a1;--shade:#583123}.choice-landscape{--tone:#bbeaaf;--shade:#184138}.choice-tower{--tone:#a9d1ff;--shade:#203a62}
+    button.world-choice{display:grid;grid-template-columns:1fr;justify-items:start;align-content:end;min-width:0;padding:19px;text-align:left;background:linear-gradient(135deg,var(--shade),#090e18ed);color:#fff;border-radius:18px;border:1px solid #ffffff47;box-shadow:0 5px 25px #0003;cursor:pointer;font-family:inherit}
+    .world-choice svg{width:34px;height:34px;stroke:var(--tone);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:16px}
+    .world-choice b{font-size:clamp(18px,1.6vw,22px);line-height:1.4}.world-choice em{color:var(--tone);font-size:13px;font-weight:600;font-style:normal;margin:5px 0}.world-choice span{color:#e6e9ed;font-size:14px;line-height:1.5}
+    body:has(#worldPicker:not([hidden])) :is(header,main,footer,#rideHud,#stageControls,#stageHint,#worldSwitch,#scenePeekBtn){visibility:hidden;transition:none;pointer-events:none}
+    @media(max-width:980px){.picker-card{max-width:550px}.picker-grid{grid-template-columns:1fr;gap:8px}button.world-choice{grid-template-columns:38px 1fr auto;gap:2px 9px;min-height:66px;padding:9px 14px;align-items:center;align-content:center;border-radius:15px}.world-choice svg{grid-row:1/3;margin:0;height:29px;width:29px}.world-choice em{margin:0;font-size:13px}.world-choice span{grid-column:2/4}}
+    .map-shell{position:relative;overflow:hidden;border-radius:24px;background:#10202b;min-height:0}
+    #map{position:relative;z-index:2;width:100%;height:clamp(320px,52vh,560px);min-height:320px;overflow:hidden}
+    .map-hud-top{position:absolute;top:14px;left:14px;right:14px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+    .map-hud-top .layer-toggle{flex:0 0 auto;min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,220,170,.55);background:rgba(6,11,17,.92);color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}
+    .map-hud-top .layer-toggle.on{background:#f59e0b;color:#1a1206;border-color:#ffd9a0}.map-hud-top .layer-toggle:not(.on):not(.map-collapse-btn){color:rgba(255,255,255,.55);opacity:.75}
+    .map-legend{position:absolute;left:14px;right:14px;bottom:14px;z-index:60;display:flex;flex-wrap:wrap;gap:5px 10px;padding:8px 12px;border-radius:14px;background:rgba(5,9,14,.92);color:#fff;font-size:12px;opacity:1!important;visibility:visible!important}
+    #mapFallback{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;pointer-events:none}
+    #mapWaiting{position:absolute;inset:0;z-index:3;display:grid;align-content:center;justify-items:center;gap:10px;background:radial-gradient(ellipse at center,#245456,#10202b);color:#e6f8f5;pointer-events:none}
+    .map-ready #mapWaiting,.map-shell:has(#mapFallback:not([hidden])) #mapWaiting{display:none!important}
+    .map-hud-top .map-collapse-btn{margin-left:auto;background:rgba(245,158,11,.94)!important;color:#1a1206!important;border-color:#ffd9a0!important}
+    body.map-collapsed footer,body.map-collapsed .panel{display:none!important}
+    body.map-collapsed main{padding:0!important;margin:0!important}
+    body.map-collapsed main .map-shell{height:0!important;min-height:0!important;padding:0!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;transform:none!important;will-change:auto!important;backdrop-filter:none!important;filter:none!important;transform-style:flat!important}
+    body.map-collapsed :is(#map,#mapFallback,#mapWaiting,.map-legend){display:none!important}
+    body.map-collapsed .map-hud-top{position:fixed!important;top:auto!important;left:auto!important;right:calc(14px + env(safe-area-inset-right))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:85!important}
+    body.map-collapsed .map-hud-top .layer-toggle:not(.map-collapse-btn){display:none!important}
+    body:has(#worldPicker:not([hidden])) .map-hud-top{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+body.map-collapsed header{display:block!important;position:fixed!important;top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important;width:auto!important;margin:0!important;padding:10px!important;z-index:84!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+body.map-collapsed header :is(.hero-eyebrow,.title-row,.subtitle,.telemetry-strip,.status-bar){display:none!important}
+body.map-collapsed header .toolbar{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+body.map-collapsed header .scene-btn,body.map-collapsed header .toolbar-break{display:none!important}
+body.scene-peek header,body.scene-peek main,body.scene-peek footer,body.scene-peek #layoutSwitch{display:none!important;visibility:hidden!important;pointer-events:none!important}
+header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
+.kw-wrap{position:relative;display:inline-flex;flex:1 1 260px;min-width:0}
+.kw-wrap #kw{flex:1;min-width:0;width:100%}
+.kw-suggestions{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:90;margin:0;padding:6px;list-style:none;background:rgba(20,16,12,.97);border:1px solid rgba(240,176,112,.35);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.5);max-height:320px;overflow:auto}
+.kw-suggestions li{padding:10px 12px;border-radius:10px;cursor:pointer;color:#fff6e8;font-size:14px;line-height:1.45}
+.kw-suggestions li small{display:block;color:#cbb59b;font-size:12px}
+.kw-suggestions li:hover,.kw-suggestions li.active{background:rgba(240,176,112,.18)}
+#weatherBackCanvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:28;opacity:.55;pointer-events:none}
+#weatherCanvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:30;opacity:.9;pointer-events:none}
+@media(max-width:1099px){
+  header{position:relative;z-index:2;width:calc(100% - 24px);margin:8px auto 0;padding:10px 12px 8px;border-radius:24px;background:linear-gradient(165deg,rgba(8,14,22,.92),rgba(6,10,16,.88));color:#fff8ec}
+  header .hero-eyebrow,header .subtitle,header .telemetry-strip{display:none}
+  header h1{font-size:26px;margin:0;line-height:1.15}
+  header .toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  header input{min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.36);background:rgba(4,8,13,.92);color:#fff;padding:8px 12px;font-size:16px}
+  header button{min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.36);background:rgba(7,13,21,.92);color:#fff;font-weight:700;padding:6px 10px}
+  header button.scene-btn{flex:1 1 0;min-width:0;font-size:12px;white-space:nowrap;padding:6px 1px}
+  header .toolbar:nth-child(5){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  header .toolbar:nth-child(5) button{flex:0 0 auto;min-height:36px}
+  main{position:relative;z-index:2;padding:8px 12px 14px}
+  #map{height:clamp(340px,48dvh,500px);min-height:340px}
+}
+</style>
+  <link rel="preload" href="./src/app.bundle.css?v=20261227c" as="style">
+  <link rel="stylesheet" href="./src/app.bundle.css?v=20261227c">
+  <link rel="preload" href="/api/static-map?lng=119.974&lat=31.779&zoom=15" as="image" fetchpriority="low">
+  <script>
+    window.__alleyConfig = fetch('/api/config').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    window.__alleyMapStatus = { attempt: 0, error: null };
+    if (new URLSearchParams(location.search).get('world')) {
+      window.__alleyConfig.then((cfg) => {
+        if (!cfg?.amapJsKey || !cfg?.securityJsCode || window.AMap) return;
+        window._AMapSecurityConfig = { securityJsCode: cfg.securityJsCode };
+        const sc = document.createElement('script');
+        sc.async = true; sc.setAttribute('data-amap-early','1');
+        sc.src = 'https://webapi.amap.com/maps?v=2.0&key=' + encodeURIComponent(cfg.amapJsKey);
+        document.head.appendChild(sc);
+      }).catch(() => {});
+    }
+  </script>
+
+</head>
+<body data-world="spaceship">
+  <script>
+    (() => {
+      const requested = String(new URLSearchParams(location.search).get('world') || '').trim().toLowerCase();
+      const key = {ship:'spaceship',qianli:'landscape',shanshui:'landscape',avengers:'tower'}[requested] || requested;
+      if (['aurora','landscape','tower'].includes(key)) document.body.dataset.world = key;
+    })();
+  </script>
+  <div id="worldPicker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-card">
+      <div class="picker-intro">
+        <h2 id="pickerTitle">巷口接驳官</h2>
+        <p>选一个场景，决定怎么挑入口</p>
+        <p class="picker-limit">同一批实测路线，只在最快方案的 2 分钟内比较</p>
+      </div>
+      <p class="picker-drag-hint">拖动背景环顾四周 · 双击回正</p>
+      <div class="picker-grid">
+        <button type="button" class="world-choice choice-aurora" data-world-choice="aurora" data-action="点雪橇或松枝">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 13Q7 3 15 7T33 4M2 18Q8 9 14 12M9 22l3-6 4 6h-2l4 6H6l4-6zM21 18l5-9 5 9h-2l5 8H18l5-8zM12 28v4m14-6v6M3 32h30"/></svg>
+          <b>极光松林</b><em>观测站透镜</em><span>选路况更明确的入口</span>
+        </button>
+        <button type="button" class="world-choice choice-ship" data-world-choice="spaceship" data-action="点圣诞树、礼物或飞船">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 21C16 10 23 6 32 4c-1 10-7 17-17 20zM9 22l-4 3m6 1-6 5m10-4-4 5m3-16-8 1-3 5 8-1m9 2-1 7-5 3 1-7M6 3v8M2 7h8"/><circle cx="23" cy="13" r="2.4"/></svg>
+          <b>圣诞飞船</b><em>驾驶舱透镜</em><span>尽快到店，节省时间</span>
+        </button>
+        <button type="button" class="world-choice choice-landscape" data-world-choice="landscape" data-action="点江面或渔船">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="m3 23 8-13 5 7 6-12 11 18M8 23l4-5 4 5m1-8 6 8m-1-11 5 11M2 27q5-2 10 0t11 0 11 0M8 31q5-2 10 0t11 0"/><circle cx="5" cy="6" r="2.4"/></svg>
+          <b>千里江山图</b><em>山水透镜</em><span>少走路，也少转弯</span>
+        </button>
+        <button type="button" class="world-choice choice-tower" data-world-choice="tower" data-action="点大厦或飞行器">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 32h32M5 32V17h7m1 15V7l11-4v29m0-19 7 3v16M17 11l3-1m-3 6 3-1m-3 6 3-1m-3 6 3-1M9 22v1m0 4v1m19-7v1m0 4v1"/></svg>
+          <b>复联大厦</b><em>城市透镜</em><span>打车少堵、少绕行</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div id="stageVeil" aria-hidden="true"></div>
+  <button type="button" id="worldSwitch" aria-haspopup="dialog" aria-controls="worldPicker" hidden>切换场景</button>
+  <button type="button" id="scenePeekBtn" aria-pressed="false">赏景</button>
+  <button type="button" id="layoutSwitch" aria-pressed="false">桌面版 ⇄</button>
+  <div id="stageControls" hidden>
+    <div id="orbitPad" role="slider" aria-label="拖拽背景旋转三维场景，滚轮缩放，双击回正" tabindex="0"><b>⟳ 拖动视角</b><span>任意空白处上下左右拖动 · 双击回正</span></div>
+  </div>
+  <div id="cineVignette" aria-hidden="true"><i class="cine-light aurora-light"></i><i class="cine-light spaceship-light"></i><i class="cine-haze"></i></div>
+  <div id="cineBars" aria-hidden="true"></div>
+  <div id="rideHud" hidden aria-hidden="true">
+    <div class="hud-block">
+      <div class="hud-big" id="hudLeftBig">-22°</div>
+      <div class="hud-label" id="hudLeftLabel">Outside · Aurora</div>
+      <div class="hud-sub" id="hudLeftSub">HDG 318°</div>
+    </div>
+    <div class="hud-block right">
+      <svg class="hud-arc" width="86" height="30" viewBox="0 0 86 30" fill="none">
+        <path class="arc-track" d="M6 27 A38 38 0 0 1 80 27" stroke-width="2.5" stroke-linecap="round"/>
+        <path class="arc-fill" id="hudArcFill" d="M6 27 A38 38 0 0 1 80 27" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="112" stroke-dashoffset="45"/>
+      </svg>
+      <div class="hud-big" id="hudRightBig">72<small>km/h</small></div>
+      <div class="hud-label" id="hudRightLabel">Ground Speed</div>
+      <div class="hud-sub" id="hudRightSub">TRIP 12.4 km</div>
+    </div>
+  </div>
+  <div id="stageHint" hidden>拖动背景左右 360°、上下俯仰 · 双击回正</div>
+  <header>
+    <div class="hero-eyebrow" aria-hidden="true"><span>AMAP · QIANYU · MCP</span><span class="hero-rule"></span><span>ALLEY ARRIVAL STUDIO</span></div>
+    <div class="title-row">
+      <h1>巷口<span class="accent">接驳官</span></h1>
+      <div class="badges" id="envBadges"></div>
+    </div>
+    <p class="subtitle">
+      探访高德扫街榜深巷小店 · 比较步行、打车和巷口落客，出发前看清最后一段路。
+    </p>
+    <div class="toolbar">
+      <span class="kw-wrap"><input id="kw" type="text" maxlength="60" placeholder="输入地点名称（如：故宫博物院 / 外滩）" aria-label="门店名称" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="kwSuggestions"><ul id="kwSuggestions" class="kw-suggestions" role="listbox" hidden></ul></span>
+      <input id="city" type="text" maxlength="30" value="北京" placeholder="城市" aria-label="城市">
+      <button id="probeBtn" class="primary" type="button">真实高德探店</button>
+      <span class="toolbar-break" aria-hidden="true"></span>
+      <button type="button" class="scene-btn active" data-scene="day" aria-label="晴天白天">晴天<span>白天</span></button>
+      <button type="button" class="scene-btn" data-scene="cloudy" aria-label="阴天多云">阴天<span>多云</span></button>
+      <button type="button" class="scene-btn" data-scene="night" aria-label="深夜夜宵">深夜<span>夜宵</span></button>
+      <button type="button" class="scene-btn" data-scene="rain" aria-label="雨天赶时间">雨天<span>赶时间</span></button>
+      <button type="button" class="scene-btn" data-scene="snow" aria-label="雪天慢行">雪天<span>慢行</span></button>
+    </div>
+    <div class="toolbar">
+      <span style="font-size:12px;color:var(--muted);">快捷实测：</span>
+      <span id="bgmCtl" role="group" aria-label="背景音乐">
+        <button type="button" id="bgmBtn" aria-pressed="false" title="播放背景音乐">▶ 背景音乐</button>
+        <input id="bgmVol" type="range" min="0" max="100" step="1" value="55" aria-label="背景音乐音量">
+        <output for="bgmVol" id="bgmLevel">55%</output>
+      </span>
+      <button type="button" id="soundBtn" aria-pressed="false" title="开关当前天气的合成声音">🔇 天气声</button>
+      <button type="button" class="preset-btn" data-kw="故宫博物院" data-city="北京" aria-label="北京 · 故宫博物院">北京 · 故宫博物院</button>
+      <button type="button" class="preset-btn" data-kw="外滩" data-city="上海" aria-label="上海 · 外滩">上海 · 外滩</button>
+      <button type="button" class="preset-btn" data-kw="广州塔" data-city="广州" aria-label="广州 · 广州塔">广州 · 广州塔</button>
+      <button type="button" class="preset-btn" data-kw="世界之窗" data-city="深圳" aria-label="深圳 · 世界之窗">深圳 · 世界之窗</button>
+      <button type="button" class="preset-btn" data-kw="西湖" data-city="杭州" aria-label="杭州 · 西湖">杭州 · 西湖</button>
+      <button type="button" class="preset-btn" data-kw="拙政园" data-city="苏州" aria-label="苏州 · 拙政园">苏州 · 拙政园</button>
+      <button type="button" class="preset-btn" data-kw="中山陵" data-city="南京" aria-label="南京 · 中山陵">南京 · 中山陵</button>
+      <button type="button" class="preset-btn" data-kw="黄鹤楼" data-city="武汉" aria-label="武汉 · 黄鹤楼">武汉 · 黄鹤楼</button>
+    </div>
+    <div class="toolbar scenario-row"><span style="font-size:12px;color:var(--muted);">真实场景：</span><button type="button" class="preset-btn scenario-btn" data-scene="night" data-world="aurora" data-kw="故宫博物院" data-city="北京">深夜夜宵·故宫</button><button type="button" class="preset-btn scenario-btn" data-scene="rain" data-world="tower" data-kw="外滩" data-city="上海">雨天赶时间·外滩</button><button type="button" class="preset-btn scenario-btn" data-scene="snow" data-world="landscape" data-kw="西湖" data-city="杭州">雪天慢行·西湖</button><button type="button" class="preset-btn scenario-btn" data-scene="day" data-world="landscape" data-kw="拙政园" data-city="苏州">晴天·拙政园</button><button type="button" class="preset-btn scenario-btn" data-scene="cloudy" data-world="aurora" data-kw="中山陵" data-city="南京" title="阴天置信封顶">阴天·中山陵</button><button type="button" class="preset-btn scenario-btn" data-scene="night" data-world="tower" data-kw="黄鹤楼" data-city="武汉" title="深夜少堵少绕">深夜·黄鹤楼</button><button type="button" class="preset-btn scenario-btn" data-scene="rain" data-world="spaceship" data-kw="广州塔" data-city="广州" title="雨天抢时间">雨天·广州塔</button><button type="button" class="preset-btn scenario-btn" data-scene="day" data-world="spaceship" data-kw="世界之窗" data-city="深圳" title="晴天耗时最优">晴天·世界之窗</button></div>
+    <div class="telemetry-strip" aria-hidden="true"><span><b>600m</b> 入口拓扑</span><span><b>tmcs</b> 实时落客</span><span><b>30m</b> 拐角地标</span><span><b>0 次</b> 情境切换调用</span><span class="tele-live">● LIVE SPATIAL</span></div>
+    <div class="status-bar" id="statusBar" role="status" aria-live="polite">正在加载服务端配置…</div>
+  </header>
+  <main>
+    <section class="map-shell" aria-label="高德实时地图画布">
+      <div class="map-hud-top">
+        <button type="button" class="layer-toggle on" id="toggleWalk" aria-pressed="true">步行路径</button>
+        <button type="button" class="layer-toggle on" id="toggleDrive" aria-pressed="true">驾车 tmcs 实况</button>
+        <button type="button" class="layer-toggle on" id="toggleLandmarks" aria-pressed="true">拐角真地标</button>
+        <button type="button" class="layer-toggle on" id="toggleIsochrone" aria-pressed="true">千舆等时圈</button>
+        <button type="button" class="layer-toggle" id="fitAllBtn">重置视野</button>
+        <button type="button" class="layer-toggle map-collapse-btn" id="mapCollapseBtn" aria-expanded="true" aria-controls="map" title="收起地图，只看三维场景">收起地图 ▾</button>
+      </div>
+      <div id="map"></div>
+      <div id="mapWaiting" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12l12-5 14 5 12-5v29l-12 5-14-5-12 5zM17 7v29m14-24v29"/>
+          <path stroke-dasharray="3 3" d="M9 30q4-11 12-6t17-7"/>
+        </svg>
+        <span>点击加载地图，或搜索想去的店</span>
+      </div>
+      <img id="mapFallback" alt="高德静态底图" hidden>
+      <div id="engineHud" class="engine-hud" hidden aria-label="落客排行与决策引擎实时层">
+        <div class="engine-hud-title">落客排行 · 净效用实测</div>
+        <div class="engine-hud-head"><span id="engineCapsule" class="engine-capsule">降级状态</span><span id="engineBest" class="engine-best"></span></div>
+        <div id="engineRank" class="engine-rank" aria-label="落客点净效用排行条"></div>
+        <div id="engineFlip" class="engine-layers"></div><div id="engineLayers" class="engine-layers"></div>
+        <div id="engineExcluded" class="engine-excluded"></div>
+      </div>
+      <div class="map-legend" id="mapLegend">
+        <span id="mapStatusText">底图初始化中…</span>
+        <span><i class="dot" style="background:#4ade80"></i>最优步行</span>
+        <span><i class="dot" style="background:#22c55e"></i>tmcs畅通</span>
+        <span><i class="dot" style="background:#eab308"></i>缓行</span>
+        <span><i class="dot" style="background:#ef4444"></i>拥堵</span>
+        <span><i class="dot" style="background:#a855f7"></i>未知路况</span><span><i class="dot" style="background:#34d399"></i>千舆等时圈</span><span><i class="dot" style="background:#c084fc"></i>客群500m</span><span><i class="dot" style="background:#6b7280"></i>硬约束剔除</span>
+      </div>
+    </section>
+    <aside class="panel" aria-label="行前决策卡">
+      <button type="button" id="panelToggle" aria-expanded="false">决策卡 · 点击展开</button>
+      <div class="badges" id="resultBadges">
+        <span class="badge">等待真实探店</span>
+      </div>
+      <div class="decision-box" id="decisionCard">
+        请输入真实门店名称，或选择快捷地点。我们会比较周边 600 米内的入口，告诉你在哪下车、走多久、在哪转弯。
+      </div>
+      <p class="verdict-subtitle" id="verdictSubtitle" hidden></p>
+      <section id="walkBudget" hidden aria-label="末段步行比较"></section>
+      <div class="flip-box" id="flipBox" hidden>
+        <div class="flip-head">
+          <span>实时决策翻转临界 Δt_flip</span>
+          <span id="flipValue">--</span>
+        </div>
+        <div class="flip-track"><div class="flip-fill" id="flipFill"></div></div>
+        <div id="flipSummary" style="color:var(--muted);font-size:12.5px;"></div>
+      </div>
+      <div class="lens-box" id="lensBox" hidden><h3 id="lensTitle">决策透镜</h3><div id="lensText" style="font-size:13px;line-height:1.65"></div></div>
+      <div class="spatial-box" id="spatialBox" hidden><h3>千舆空间算子 · 等时圈 × 客群画像</h3><div id="spatialText" style="font-size:13px;line-height:1.65"></div><button type="button" id="spatialPollBtn" hidden>续查千舆任务</button></div>
+      <div class="lens-box" id="econBox" hidden><h3>落客排行 · 运行时实时接驳决策</h3><div id="econRank" class="econ-rank" aria-label="净效用排行"></div><div id="econText" style="font-size:13px;line-height:1.65"></div></div>
+      <div class="counter-box" id="counterBox" hidden><h3>反事实矩阵 · 改一个条件，结论翻不翻</h3><div id="counterList"></div></div>
+      <div class="lens-box" id="evalBox"><h3>真实评测 · 30店90组消融</h3><div style="font-size:13px;line-height:1.65">30家门店×3情境=90组真实API评测：硬校验90/90，强基线80/90；千舆复核90/90（checked，模型未裁决）；车步倒挂检出20/30，单向绕行≥500m检出17/30；单店平均11次高德调用。口径见说明文档，未做双人盲标不报胜率。</div></div>
+      <div class="corner-card" id="cornerFocusBox" hidden>
+        <div>
+          <div style="font-size:12px;color:var(--muted);">推荐拐角视觉锚点</div>
+          <div id="cornerFocusLabel" style="font-size:13.5px;font-weight:700;margin-top:2px;">--</div>
+        </div>
+        <button type="button" id="focusCornerBtn">18级街角聚焦</button>
+      </div>
+      <p class="rationale" id="rationaleText"></p>
+      <ul class="guard-list" id="guardList" hidden></ul>
+      <div>
+        <h2 class="section-title">多入口物理实测对比（点击行定位入口，无综合打分）</h2>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>入口</th>
+                <th>步行</th>
+                <th>直达店门</th>
+                <th>绕行</th>
+                <th>拥堵 / 未知</th>
+                <th>拐角地标</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody">
+              <tr><td colspan="6" class="empty-state">尚未发起探店请求</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="qrSection" hidden>
+        <h2 class="section-title" style="margin-bottom:8px;">双 URI 真机对比（高德 /navigation，纯 Canvas 本地自绘二维码）</h2>
+        <div class="qr-grid">
+          <div class="qr-card door">
+            <div class="qr-title">直达店门（对照）</div>
+            <canvas class="qr-canvas" id="qrDoor" width="240" height="240" aria-label="直达店门二维码"></canvas>
+            <a class="qr-link" id="linkDoor" target="_blank" rel="noopener noreferrer">打开高德导航</a>
+          </div>
+          <div class="qr-card drop">
+            <div class="qr-title" id="dropTitle">推荐接驳（优化）</div>
+            <canvas class="qr-canvas" id="qrDrop" width="240" height="240" aria-label="推荐接驳二维码"></canvas>
+            <a class="qr-link" id="linkDrop" target="_blank" rel="noopener noreferrer">打开高德导航</a>
+          </div>
+        </div>
+      </div>
+      <details class="ledger" id="ledgerDetails">
+        <summary id="ledgerSummary">API 调用账本与耗时明细（待实测）</summary>
+        <div class="ledger-meta" id="ledgerMeta">单店冷启动至多 13 次高德真实接口（每候选入口都查拐角地标，相同拐角去重），情境切换 0 次高德调用。快捷地点会在空闲时后台预探，点击先出 3 分钟内探好的结果并标注时间，同时后台刷新实时路况。</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>步骤</th><th>接口</th><th>状态</th><th>耗时</th></tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </aside>
+  </main>
+  <footer>
+    2026 高德探图者形式 B · 密钥后端托管 · 结论以现场标识为准。
+  </footer>
+  <script type="module" src="./src/app.js"></script>
+  <script>
+  (()=>{
+    const btn=document.getElementById('layoutSwitch'),meta=document.getElementById('viewportMeta');
+    let layout=window.__alleyLayout||'auto';
+    const isDesktop=()=>layout==='desktop'||(layout==='auto'&&innerWidth>=1100);
+    function render(){
+      document.body.dataset.layout=layout;
+      document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches||'ontouchstart' in window);
+      const d=isDesktop();
+      btn.textContent=d?'手机版 ⇄':'桌面版 ⇄';
+      btn.setAttribute('aria-pressed',String(d));
+      btn.setAttribute('aria-label',d?'当前为桌面版，切换到手机版':'当前为手机版，切换到桌面版');
+    }
+    const saveUi=()=>{try{sessionStorage.setItem('alley-ui',JSON.stringify([kw?.value||'',city?.value||'',scrollY]))}catch(e){}},restoreUi=()=>{try{const u=JSON.parse(sessionStorage.getItem('alley-ui'));if(u){kw.value=u[0];city.value=u[1];setTimeout(()=>scrollTo(0,u[2]),50)}}catch(e){}};restoreUi();
+    function apply(next){
+      saveUi();
+      layout=next;
+      meta.setAttribute('content',next==='desktop'?'width=1280,viewport-fit=cover':'width=device-width,initial-scale=1,viewport-fit=cover');
+      try{localStorage.setItem('alley-layout',next)}catch(e){}
+      const url=new URL(location.href);url.searchParams.set('layout',next);history.replaceState(null,'',url);
+      render();restoreUi();requestAnimationFrame(()=>dispatchEvent(new Event('resize')));setTimeout(()=>{dispatchEvent(new Event('resize'));restoreUi()},380);
+    }
+    let firedAt=-Infinity;
+    btn.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;firedAt=performance.now();apply(isDesktop()?'mobile':'desktop')});
+    btn.addEventListener('click',()=>{if(performance.now()-firedAt<800)return;apply(isDesktop()?'mobile':'desktop')});
+    addEventListener('resize',render);render();
+  })();
+  </script>
+  <script>
+  (()=>{ // ambient particles; purely decorative, no decision logic
+    const sceneParam=String(new URLSearchParams(location.search).get('scene')||'').trim().toLowerCase();
+    document.body.dataset.scene=['day','cloudy','night','rain','snow'].includes(sceneParam)?sceneParam:'day';
+    window.__alleyScene=document.body.dataset.scene;
+    const syncSceneBtns=()=>document.querySelectorAll('.scene-btn').forEach(b=>{const on=b.dataset.scene===document.body.dataset.scene;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
+    syncSceneBtns();
+    document.querySelectorAll('.scene-btn').forEach(b=>b.addEventListener('pointerdown',()=>{window.__alleyScene=b.dataset.scene;document.body.dataset.scene=b.dataset.scene;syncSceneBtns()}));
+    addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==='h')document.body.classList.toggle('ui-hidden');if(k==='t'){const c=document.getElementById('ambientCanvas');if(c)c.style.display=c.style.display==='none'?'':'none'}});
+  })();
+  </script>
+  <script>
+  (() => {
+    const picker = document.getElementById('worldPicker');
+    const sw = document.getElementById('worldSwitch');
+    const controls = document.getElementById('stageControls');
+    const hint = document.getElementById('stageHint');
+    const pad = document.getElementById('orbitPad');
+    const rideHud = document.getElementById('rideHud');
+    const mapShell = document.querySelector('.map-shell');
+    const q = new URLSearchParams(location.search);
+    const choices = new Map(Array.from(picker.querySelectorAll('[data-world-choice]'),
+      button => [button.dataset.worldChoice, button]));
+    const resolveWorldParam = (raw) => {
+      const k = String(raw || '').trim().toLowerCase();
+      return {ship:'spaceship',qianli:'landscape',shanshui:'landscape',avengers:'tower'}[k] || k;
+    };
+    const requestedWorld = q.get('world');
+    let world = resolveWorldParam(requestedWorld);
+    let stage = null;
+    let stageFailed = false;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'stageCanvas';
+    canvas.style.opacity = '1';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    const getStageCanvas = () => document.getElementById('stageCanvas') || canvas;
+    let stageBootStarted = false;
+    let stageIdleHandle = 0;
+    let stageEngaged = false;
+    const describeWorld = key => {
+      const option = choices.get(key);
+      return `${option.dataset.action} · 左右 360°、上下俯仰 · 双击回正`;
+    };
+    let switchToken=0,presentedToken=-1,cancelBgDrag=null,veilTimer=0;
+    const clearSwitchVeil=()=>{clearTimeout(veilTimer);requestAnimationFrame(()=>document.body.classList.remove('world-switching'))};
+    const pendingSwitches=new Map();
+    window.__alleyVerify = {
+      scenes: ['aurora', 'spaceship', 'landscape', 'tower'],
+      starAllocation: { aurora: 4800, spaceship: 38000, landscape: 800, tower: 400 },
+      totalStars: 44000, aircraftCount: 45, onlyFourScenes: true, switchTimings: [],
+      get world() { return world; },
+      get canvasWorld() { return getStageCanvas()?.dataset?.world || ''; },
+      get prewarm() { return getStageCanvas()?.dataset?.prewarm || ''; },
+      get frame() { return getStageCanvas()?.dataset?.frame || '0'; },
+      get fps() { return Number(getStageCanvas()?.dataset?.fps || 0); },
+      get p95() { return Number(getStageCanvas()?.dataset?.p95 || 0); },
+      get longtask() { return Number(getStageCanvas()?.dataset?.longtask || 0); },
+      get msaa() { return getStageCanvas()?.dataset?.msaa || ''; },
+      get renderDpr() { return getStageCanvas()?.dataset?.renderDpr || ''; },
+      get sceneLive() { return document.body.classList.contains('scene-live'); },
+      get pickerOpen() { return !picker.hidden; }
+    };
+    function presentFrame(key, token) {
+      if (key !== world || token !== switchToken) return;
+      const live = getStageCanvas();
+      if (!live?.isConnected) return;
+      presentedToken = token;
+      const pending = pendingSwitches.get(token);
+      if (pending) {
+        window.__alleyVerify.switchTimings.push({ from: pending.from, to: key, durationMs: Math.round((performance.now() - pending.tClick) * 100) / 100 });
+        pendingSwitches.delete(token);
+      }
+      document.body.classList.add('scene-live');
+      clearSwitchVeil();
+      performance.mark('alley:3d:' + key);
+    }
+    function choose(key, persist = true) {
+      if (!choices.has(key)) return;
+      cancelBgDrag?.();
+      const prevWorld=world,wasLive=document.body.classList.contains('scene-live'),token=++switchToken;
+      performance.mark('alley:select:'+key);
+      pendingSwitches.clear();pendingSwitches.set(token,{from:prevWorld,tClick:performance.now()});
+      world=key;const option=choices.get(key);
+      if(wasLive&&prevWorld!==key){clearTimeout(veilTimer);document.body.classList.add('world-switching');veilTimer=setTimeout(()=>document.body.classList.remove('world-switching'),1500)}
+      document.body.dataset.world=key;
+      picker.hidden = true;
+      sw.hidden = false;
+      sw.textContent = `${option.querySelector('b').textContent} · 切换场景`;
+      controls.hidden = stageFailed;
+      hint.hidden = false;
+      rideHud.hidden = stageFailed;
+      if (!stageFailed) hint.textContent = describeWorld(key);
+      if (persist) {
+        stageEngaged = true;
+        const url = new URL(location.href);
+        url.searchParams.set('world', key);
+        history.replaceState(null, '', url);
+        sw.focus({ preventScroll: true });
+      }
+      window.dispatchEvent(new CustomEvent('alley-world', { detail: key }));
+      window.dispatchEvent(new CustomEvent('alley-stage-request', { detail: { key, token } }));
+      if (!stage && !stageFailed) startStageSoon(true);
+      if (stageEngaged) stage?.markEngaged?.();
+      onTelemetry({ world: key, heading: 0, temp: -22, speed: 0, dist: 0, cabin: 21, o2: 20.9, sol: 1, velocity: 7.66 });
+      Promise.resolve(stage?.setWorld(key, token)).catch(() => { if (token === switchToken) hint.textContent = '场景切换重试中 · 可继续探店'; });
+    }
+    for (const [key, option] of choices) {
+      let hoverTimer = 0;
+      const armPrewarm = () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          if (!document.body.classList.contains('scene-live') || document.body.classList.contains('bg-dragging')) return;
+          stage?.prewarm?.(key);
+        }, 60);
+      };
+      const disarmPrewarm = () => clearTimeout(hoverTimer);
+      option.addEventListener('pointerenter', armPrewarm, { passive: true });
+      option.addEventListener('pointerleave', disarmPrewarm, { passive: true });
+      option.addEventListener('focus', armPrewarm);
+      option.addEventListener('blur', disarmPrewarm);
+      let pressedAt = -Infinity;
+      option.addEventListener('pointerdown', e => {
+        if (e.pointerType==='touch' || e.button!==0) return;
+        disarmPrewarm();
+        pressedAt = performance.now();
+        choose(key);
+      });
+      option.addEventListener('click', () => {
+        disarmPrewarm();
+        if (performance.now() - pressedAt < 800) return;
+        choose(key);
+      });
+    }
+    function openPicker(){
+      picker.hidden=false;
+      stage?.yieldInterface?.(900);
+      for(const[k,opt]of choices)opt.setAttribute('aria-current',String(k===world&&!sw.hidden));
+      choices.get(world).focus({preventScroll:true});
+    }
+    sw.addEventListener('click', openPicker);
+    picker.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !sw.hidden) {
+        picker.hidden = true;
+        sw.focus({ preventScroll: true });
+      }
+      if (e.key !== 'Tab') return;
+      const options = [...choices.values()];
+      const index = options.indexOf(document.activeElement);
+      const next = (index + (e.shiftKey ? -1 : 1) + options.length) % options.length;
+      e.preventDefault();
+      options[next].focus();
+    });
+    addEventListener('popstate', () => {
+      const raw = new URLSearchParams(location.search).get('world');
+      const key = resolveWorldParam(raw);
+      if (choices.has(key) && (key !== world || !picker.hidden)) choose(key, false);
+      else if (raw && !choices.has(key) && (world !== 'spaceship' || !picker.hidden)) choose('spaceship', false);
+    });
+    const directDeepLink = Boolean(String(requestedWorld || '').trim()) || q.get('autoprobe') === '1' || q.get('peek') === '1';
+    if (choices.has(world)) choose(world, false);
+    else if (directDeepLink) choose('spaceship', false);
+    else {
+      world = 'spaceship';
+      openPicker();
+    }
+    let tiltTimer = 0;
+    function onOrbit({ az, pol, dragging }) {
+      if (!mapShell) return;
+      if (dragging) {
+        mapShell.classList.add('orbiting');
+        const ry = Math.max(-8, Math.min(8, az * 14));
+        const rx = Math.max(-4, Math.min(5, (1.18 - pol) * 16));
+        mapShell.style.transform = `perspective(1400px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(.992)`;
+        clearTimeout(tiltTimer);
+      } else if (mapShell.style.transform) {
+        tiltTimer = setTimeout(() => {
+          mapShell.classList.remove('orbiting');
+          mapShell.style.transform = '';
+        }, 450);
+      }
+    }
+    function onTelemetry(t) {
+      if (!t || t.world !== world) return; // 丢弃连切时迟到的旧场景遥测
+      if (rideHud.hidden || innerWidth < 1100 || document.body.classList.contains('scene-peek')) return;
+      const hudEls = onTelemetry._els || (onTelemetry._els = {
+        arc: document.getElementById('hudArcFill'),
+        leftBig: document.getElementById('hudLeftBig'),
+        leftLabel: document.getElementById('hudLeftLabel'),
+        leftSub: document.getElementById('hudLeftSub'),
+        rightBig: document.getElementById('hudRightBig'),
+        rightLabel: document.getElementById('hudRightLabel'),
+        rightSub: document.getElementById('hudRightSub')
+      });
+      if (t.world === 'aurora') {
+        const sig = `a|${t.temp}|${t.heading}|${t.speed}|${t.dist}`;
+        if (sig === onTelemetry._sig) return;
+        onTelemetry._sig = sig;
+        hudEls.leftBig.textContent = `${t.temp}°`;
+        hudEls.leftLabel.textContent = 'Outside · Aurora';
+        hudEls.leftSub.textContent = `HDG ${t.heading}° · 极光带下`;
+        hudEls.rightBig.textContent = `${t.speed} km/h`;
+        hudEls.rightLabel.textContent = 'Ground Speed';
+        hudEls.rightSub.textContent = `TRIP ${t.dist} km`;
+        if (hudEls.arc) hudEls.arc.style.strokeDashoffset = String(112 - Math.min(1, t.speed / 110) * 112);
+      } else if (t.world !== 'spaceship') {
+        const option = choices.get(t.world);
+        if (!option) return;
+        const heading = Math.round(t.heading || 0) % 360;
+        const sig = `o|${t.world}|${heading}`;
+        if (sig === onTelemetry._sig) return;
+        onTelemetry._sig = sig;
+        hudEls.leftBig.textContent = `${heading}°`;
+        hudEls.leftLabel.textContent = '视角方位';
+        hudEls.leftSub.textContent = option.dataset.action;
+        hudEls.rightBig.textContent = option.querySelector('em').textContent;
+        hudEls.rightLabel.textContent = option.querySelector('b').textContent;
+        hudEls.rightSub.textContent = option.querySelector('span').textContent;
+        if (hudEls.arc) hudEls.arc.style.strokeDashoffset = String(112 - heading / 360 * 112);
+      } else {
+        const sig = `s|${t.cabin}|${t.o2}|${t.sol}|${t.velocity}`;
+        if (sig === onTelemetry._sig) return;
+        onTelemetry._sig = sig;
+        hudEls.leftBig.textContent = `${t.cabin}°`;
+        hudEls.leftLabel.textContent = 'Cabin · 圣诞舱';
+        hudEls.leftSub.textContent = `O₂ ${t.o2}% · SOL ${t.sol}`;
+        hudEls.rightBig.textContent = `${t.velocity} km/s`;
+        hudEls.rightLabel.textContent = 'Orbital Velocity';
+        hudEls.rightSub.textContent = '地球同步 · 舷窗外';
+        if (hudEls.arc) hudEls.arc.style.strokeDashoffset = String(112 - 0.68 * 112);
+      }
+    }
+    let stageRetries = 0;
+    const loadStage = () => {
+      if (stageBootStarted || stageFailed) return;
+      stageBootStarted = true;
+      return import('./src/stage-host.js')
+        .then(async ({ initStage }) => {
+          const initialWorld = world;
+          const bootToken = switchToken;
+          stage = await initStage(getStageCanvas(), {
+            initialWorld,
+            getInitialWorld: () => world,
+            getSelection: () => switchToken,
+            onPresented: presentFrame,
+            engaged: stageEngaged || picker.hidden,
+            onOrbit,
+            onTelemetry
+          });
+          window.__alleyStage = stage;
+          if (presentedToken !== switchToken && (world !== initialWorld || switchToken !== bootToken)) {
+            Promise.resolve(stage.setWorld(world, switchToken)).catch(() => {});
+          }
+          hint.textContent = describeWorld(world);
+          setTimeout(() => {
+            if (document.body.classList.contains('scene-live') || stageFailed) return;
+            Promise.resolve(stage?.setWorld(world, switchToken)).catch(() => {});
+            setTimeout(() => {
+              if (document.body.classList.contains('scene-live') || stageFailed || stageRetries >= 1) return;
+              stageRetries++;
+              try { stage?.dispose?.(); } catch {}
+              stage = null; stageBootStarted = false;
+              const fresh = document.createElement('canvas');
+              fresh.id = 'stageCanvas'; fresh.style.opacity = '1';
+              fresh.setAttribute('aria-hidden', 'true');
+              getStageCanvas()?.replaceWith(fresh);
+              loadStage();
+            }, 7000);
+          }, 7000);
+        })
+        .catch((err) => {
+          if (stageRetries < 1) {
+            stageRetries++; stageBootStarted = false;
+            setTimeout(() => loadStage(), 800);
+            return;
+          }
+          getStageCanvas()?.remove();
+          stageFailed = true; controls.hidden = true; rideHud.hidden = true;
+          hint.textContent = '三维舞台未能加载（网络或 WebGL 受限），地图与探店功能正常';
+          console.warn('stage3d unavailable:', err && err.message);
+        });
+    };
+    function startStageSoon(immediate = false) {
+      if (stageBootStarted || stageFailed) return;
+      if (immediate) {
+        if (stageIdleHandle) {
+          if (typeof cancelIdleCallback === 'function') cancelIdleCallback(stageIdleHandle);
+          else clearTimeout(stageIdleHandle);
+          stageIdleHandle = 0;
+        }
+        setTimeout(() => loadStage(), 0); // 深链 choose 在 loadStage 定义前调用，延后一拍避 TDZ
+        return;
+      }
+      if (stageIdleHandle) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (stageBootStarted || stageFailed) return;
+        if (typeof requestIdleCallback === 'function') {
+          stageIdleHandle = requestIdleCallback(() => { stageIdleHandle = 0; loadStage(); }, { timeout: 1400 });
+        } else {
+          stageIdleHandle = setTimeout(() => { stageIdleHandle = 0; loadStage(); }, 500);
+        }
+      }));
+    }
+    startStageSoon(true);
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      const registerSw = () => {
+        const go = () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 4000 });
+        else setTimeout(go, 2500);
+      };
+      if (document.readyState === 'complete') registerSw();
+      else addEventListener('load', registerSw, { once: true });
+    }
+    const BG_EXCLUDE = '#bgmCtl,button,input,textarea,select,a,label,summary,details,table,[contenteditable],#map,.map-shell,#stageControls';
+    const isBackground = (e) => {
+      const t = e.target;
+      return !(t && t.closest && t.closest(BG_EXCLUDE));
+    };
+    let bgDrag = null;
+    let suppressClickUntil = 0;
+    let lastBgTap = null;
+    let lastPadTap = null;
+    let lastResetAt = -Infinity;
+    const triggerResetView = () => {
+      if (!stage) return;
+      const now = performance.now();
+      if (now - lastResetAt < 350) return;
+      lastResetAt = now;
+      lastBgTap = null;
+      lastPadTap = null;
+      stage.resetView();
+    };
+    const trackVelocity = (d, x, y, now) => {
+      if (!d.samples) d.samples = [{ x: d.x, y: d.y, t: d.t }];
+      d.samples.push({ x, y, t: now });
+      while (d.samples.length > 2 && now - d.samples[0].t > 105) d.samples.shift();
+      let anchor = d.samples[0];
+      for (let i = d.samples.length - 2; i >= 0; i--) {
+        anchor = d.samples[i];
+        if (now - anchor.t >= 28) break;
+      }
+      const span = now - anchor.t;
+      if (span >= 4) {
+        const vx = (x - anchor.x) / (span / 1000);
+        const vy = (y - anchor.y) / (span / 1000);
+        d.vx = d.vx * 0.35 + vx * 0.65;
+        d.vy = d.vy * 0.35 + vy * 0.65;
+      }
+      d.x = x; d.y = y; d.t = now;
+    };
+    cancelBgDrag = () => {
+      if (!bgDrag) return;
+      const wasActive = bgDrag.active;
+      bgDrag = null;
+      document.body.classList.remove('bg-dragging', 'ui-retreat');
+      if (wasActive && stage) stage.endDrag(0, 0);
+    };
+    addEventListener('pointerdown', (e) => {
+      if (bgDrag || !isBackground(e)) return;
+      if (e.pointerType==='touch' && !document.body.classList.contains('scene-peek') && e.target!==canvas) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const now = performance.now();
+      bgDrag = {
+        id: e.pointerId, type: e.pointerType,
+        sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: now,
+        samples: [{ x: e.clientX, y: e.clientY, t: now }],
+        vx: 0, vy: 0, active: false, onCanvas: e.target === canvas
+      };
+      if (stage) bgDrag.poked = !!stage.poke(e.clientX, e.clientY);
+    });
+    addEventListener('pointermove', (e) => {
+      const d = bgDrag;
+      if (!d || e.pointerId !== d.id) return;
+      const now = performance.now();
+      if (!d.active) {
+        const mdx = e.clientX - d.sx, mdy = e.clientY - d.sy;
+        if (Math.hypot(mdx, mdy) < (d.type === 'touch' ? 6 : 5)) return;
+        d.active = true;
+        lastBgTap = null;
+        stageEngaged = true;
+        if (!stage && !stageFailed) startStageSoon(true);
+        stage?.markEngaged?.();
+        document.body.classList.add('bg-dragging', 'ui-retreat');
+        try { getSelection()?.removeAllRanges(); } catch (err) { /* 忽略 */ }
+        trackVelocity(d, e.clientX, e.clientY, now);
+        if (stage) stage.drag(mdx, mdy);
+      } else {
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        trackVelocity(d, e.clientX, e.clientY, now);
+        if (stage) stage.drag(dx, dy);
+      }
+      e.preventDefault();
+    }, { passive: false });
+    addEventListener('touchmove', (e) => {
+      if (bgDrag?.active || (document.body.classList.contains('scene-peek') && isBackground(e))) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    const finishBgDrag = (e) => {
+      const d = bgDrag;
+      if (!d || e.pointerId !== d.id) return;
+      bgDrag = null;
+      document.body.classList.remove('bg-dragging', 'ui-retreat');
+      const now = performance.now();
+      if (d.active) {
+        suppressClickUntil = now + 350;
+        const fresh = now - d.t < 90;
+        if (stage) stage.endDrag(fresh ? d.vx : 0, fresh ? d.vy : 0);
+      } else if (e.type === 'pointerup') {
+        const isDoubleTap = lastBgTap && lastBgTap.type === d.type
+          && now - lastBgTap.t <= 340
+          && Math.hypot(e.clientX - lastBgTap.x, e.clientY - lastBgTap.y) <= 32;
+        if (isDoubleTap) {
+          triggerResetView();
+        } else {
+          lastBgTap = { x: e.clientX, y: e.clientY, t: now, type: d.type };
+          if (stage && !d.poked) stage.poke(e.clientX, e.clientY);
+        }
+      }
+    };
+    addEventListener('pointerup', finishBgDrag);
+    addEventListener('pointercancel', finishBgDrag);
+    addEventListener('blur', () => { cancelBgDrag?.(); });
+    addEventListener('click', (e) => {
+      if (performance.now() < suppressClickUntil && isBackground(e)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    addEventListener('dblclick', (e) => {
+      if (stage && isBackground(e)) { e.preventDefault(); triggerResetView(); }
+    });
+    addEventListener('wheel', (e) => {
+      if (!stage || (!document.body.classList.contains('scene-peek') && !(e.ctrlKey || e.metaKey)) || !isBackground(e)) return;
+      e.preventDefault();
+      stage.zoom(Math.sign(e.deltaY) * 2.2);
+    }, { passive: false });
+    let dragLast = null;
+    pad.addEventListener('pointerdown', (e) => {
+      const now = performance.now();
+      dragLast = {
+        sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: now,
+        samples: [{ x: e.clientX, y: e.clientY, t: now }],
+        vx: 0, vy: 0, moved: false, type: e.pointerType
+      };
+      pad.setPointerCapture(e.pointerId);
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (!dragLast || !stage) return;
+      const dx = e.clientX - dragLast.x, dy = e.clientY - dragLast.y;
+      if (!dragLast.moved && Math.hypot(e.clientX - dragLast.sx, e.clientY - dragLast.sy) >= 5) {
+        dragLast.moved = true;
+        lastPadTap = null;
+      }
+      trackVelocity(dragLast, e.clientX, e.clientY, performance.now());
+      stage.drag(dx, dy);
+    });
+    const endDrag = (e) => {
+      const d = dragLast;
+      dragLast = null;
+      if (!d) return;
+      const now = performance.now();
+      if (d.moved) {
+        if (stage) stage.endDrag(now - d.t < 90 ? d.vx : 0, now - d.t < 90 ? d.vy : 0);
+      } else if (e?.type === 'pointerup') {
+        if (stage) stage.endDrag(0, 0);
+        const isDoubleTap = lastPadTap && lastPadTap.type === d.type
+          && now - lastPadTap.t <= 340
+          && Math.hypot(e.clientX - lastPadTap.x, e.clientY - lastPadTap.y) <= 32;
+        if (isDoubleTap) triggerResetView();
+        else lastPadTap = { x: e.clientX, y: e.clientY, t: now, type: d.type };
+      } else if (stage) {
+        stage.endDrag(0, 0);
+      }
+    };
+    pad.addEventListener('pointerup', endDrag);
+    pad.addEventListener('pointercancel', endDrag);
+    pad.addEventListener('dblclick', () => { triggerResetView(); });
+    pad.addEventListener('wheel', (e) => { e.preventDefault(); if (stage) stage.zoom(Math.sign(e.deltaY) * 2.2); }, { passive: false });
+    pad.addEventListener('keydown', (e) => {
+      if (!stage) return;
+      const step = { ArrowLeft: [26, 0], ArrowRight: [-26, 0], ArrowUp: [0, 20], ArrowDown: [0, -20] }[e.key];
+      if (step) { e.preventDefault(); stage.drag(step[0], step[1]); stage.endDrag(); }
+    });
+    addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (!stage) return;
+      if (k === 't') stage.toggleAtmosphere();
+    });
+  })();
+  </script>
+  <script>
+  (() => {
+    const panelBtn = document.getElementById('panelToggle');
+    const peekBtn = document.getElementById('scenePeekBtn');
+    const pad = document.getElementById('orbitPad');
+    const isMobileUi = () => document.body.dataset.layout === 'mobile' ||
+      (document.body.dataset.layout !== 'desktop' && innerWidth < 1100);
+    function syncPanel() {
+      const peek = document.body.classList.contains('panel-peek');
+      if (panelBtn) {
+        panelBtn.setAttribute('aria-expanded', String(!peek));
+        panelBtn.textContent = peek ? '决策卡 · 点击展开' : '决策卡 · 点击收起让背景';
+      }
+    }
+    function applyDefault() {
+      document.body.classList.toggle('panel-peek', isMobileUi() && !document.body.classList.contains('panel-opened'));
+      syncPanel();
+    }
+    const instant = (el, fn) => { if (!el) return; let firedAt = -Infinity;
+      el.addEventListener('pointerdown', (e) => { if (e.pointerType==='touch' || e.button!==0) return; firedAt = performance.now(); fn(); });
+      el.addEventListener('click', () => { if (performance.now() - firedAt < 800) return; fn(); }); };
+    instant(panelBtn, () => {
+      document.body.classList.toggle('panel-peek');
+      document.body.classList.toggle('panel-opened', !document.body.classList.contains('panel-peek'));
+      syncPanel();
+      if (!document.body.classList.contains('panel-peek') && isMobileUi()) {
+        const panel = panelBtn.closest('.panel');
+        if (panel) panel.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+    });
+    instant(peekBtn, () => {
+      const on = document.body.classList.toggle('scene-peek');
+      peekBtn.setAttribute('aria-pressed', String(on));
+      peekBtn.textContent = on ? '回界面' : '赏景';
+      peekBtn.title = on ? '返回地图与搜索' : '隐藏界面，只看三维背景';
+    });
+    const mapBtn = document.getElementById('mapCollapseBtn');
+    instant(mapBtn, () => {
+      const collapsed = document.body.classList.toggle('map-collapsed');
+      mapBtn.setAttribute('aria-expanded', String(!collapsed));
+      mapBtn.textContent = collapsed ? '展开地图 ▴' : '收起地图 ▾';
+      mapBtn.title = collapsed ? '展开地图与决策卡' : '收起地图，只看三维场景';
+      if (collapsed) { scrollTo({ top: 0, behavior: 'auto' }); }
+      else {
+        dispatchEvent(new Event('resize'));
+        setTimeout(() => dispatchEvent(new Event('resize')), 80);
+        setTimeout(() => dispatchEvent(new Event('resize')), 380);
+      }
+    });
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.target.closest('#worldPicker')) return;
+      if (document.body.classList.contains('scene-peek')) peekBtn?.click();
+      else if (document.body.classList.contains('map-collapsed')) mapBtn?.click();
+    });
+    if (pad) {
+      pad.addEventListener('pointerdown', () => document.body.classList.add('ui-retreat'));
+      ['pointerup','pointercancel','pointerleave'].forEach((ev) =>
+        pad.addEventListener(ev, () => document.body.classList.remove('ui-retreat')));
+    }
+    const card = document.getElementById('decisionCard');
+    if (card) new MutationObserver(() => {
+      if (card.textContent && !card.textContent.includes('请输入真实门店')) {
+        document.body.classList.remove('panel-peek');
+        document.body.classList.add('panel-opened');
+        syncPanel();
+      }
+    }).observe(card, { childList: true, characterData: true, subtree: true });
+    addEventListener('resize', applyDefault);
+    applyDefault();
+    if (new URLSearchParams(location.search).get('peek') === '1') peekBtn?.click();
+  })();
+  </script>
+</body>
+</html>

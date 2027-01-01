@@ -1,0 +1,10 @@
+.env*
+src/config.local.js
+eval/
+docs/
+tests/
+tools/
+scripts/
+*.zip
+*.log
+*.bak*

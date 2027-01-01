@@ -1,0 +1,22 @@
+{
+  "name": "xiang-kou-jie-bo",
+  "version": "2.1.0",
+  "description": "巷口接驳官：2026高德扫街榜深巷烟火小店行前30秒多模态到达决策与3+1标准MCP Skill",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "mcp": "node mcp/server.mjs",
+    "test": "node --test tests/core.test.mjs tests/entry-security.test.mjs tests/perf-cache.test.mjs tests/input-checks.test.mjs tests/lens-counterfactual.test.mjs tests/qianyu-spatial.test.mjs tests/instant-weather.test.mjs tests/weather-sound.test.mjs tests/cinematic.test.mjs tests/world-detail.test.mjs tests/orbit.test.mjs tests/presets-v4.test.mjs tests/map-loader.test.mjs tests/landscape.test.mjs tests/tower.test.mjs tests/amap-seconds.test.mjs tests/spatial-economics.test.mjs tests/reach.test.mjs",
+    "test:amap": "node eval/test-amap.mjs",
+    "eval": "node eval/cli.mjs ablation-90",
+    "eval:temporal": "node eval/cli.mjs temporal-3slot",
+    "eval:field": "node eval/cli.mjs field-verify",
+    "eval:blind": "node eval/cli.mjs score-blind",
+    "test:qianyu": "node eval/test-qianyu.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  }
+}

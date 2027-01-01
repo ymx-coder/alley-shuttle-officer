@@ -1,0 +1,39 @@
+巷口接驳官本地运行说明
+
+本作品为 2026 高德空间智能开发者大赛「探图者计划」形式 B 参赛作品。提交包内为完整源码，解压后即可在本机运行，不需要购买服务器，也不需要另外部署。程序使用 Node.js 编写，没有第三方依赖，因此不需要执行 npm install。
+
+一、运行环境
+
+请先安装 Node.js 20 或更高版本。安装完成后，可在终端执行 node -v 查看版本。Windows、macOS 和 Linux 均可运行，推荐使用较新版本的 Chrome 或 Edge 浏览器打开页面。
+
+二、配置密钥
+
+真实探店需要高德开放平台的 Web 服务 Key 和 Web 端 JS API Key，千舆 Key 为可选项。申请地址分别为 https://console.amap.com/dev/key/app 和 https://lbsai.amap.com/open-api 。在高德控制台创建应用后，分别添加 Web 服务与 Web 端 JS API 两种 Key；本地运行时，JS API Key 的域名白名单可添加 localhost。
+
+将项目根目录中的 .env.example 复制一份并改名为 .env，再把申请到的值填入对应位置。Windows 可在项目目录的命令提示符中执行 copy .env.example .env，macOS 和 Linux 可执行 cp .env.example .env。需要填写的内容如下，千舆一项没有也可以先留空。
+
+PORT=8765
+AMAP_WEB_KEY=填入高德 Web 服务 Key
+AMAP_JS_KEY=填入高德 Web 端 JS API Key
+AMAP_SECURITY_JS_CODE=填入高德 JS 安全密钥
+QIANYU_API_KEY=填入千舆 API Key，没有可留空
+
+出于安全原因，提交包中不包含作者本人的任何密钥。.env 只保存在运行者本机，不要把填好密钥的 .env 再转发或上传到公开仓库。没有填写高德 Key 时，页面和健康检查仍可打开，但真实探店会明确提示缺少配置；没有千舆 Key 时，程序会如实降级，千舆未参与时会如实标注。
+
+三、启动作品
+
+在解压后的项目根目录打开终端，执行 npm start。看到服务启动提示后，在浏览器打开 http://localhost:8765 即可。先选择极光雪地或圣诞飞船，再输入小店名称和城市进行探店。8765 端口被占用时，可把 .env 中的 PORT 改为其他未占用端口，并用新端口访问。
+
+需要确认服务状态时，可打开 http://localhost:8765/api/health 。返回内容会说明高德与千舆是否已经配置，但不会显示密钥本身。停止服务时，回到终端按 Ctrl+C。
+
+四、运行测试
+
+在项目根目录执行 npm test，可运行全部自动化测试。测试不需要真实密钥，也不需要联网。配置好高德和千舆 Key 后，还可分别执行 npm run test:amap 和 npm run test:qianyu 检查接口连通情况，这两个命令会产生少量真实接口调用。
+
+五、MCP 方式
+
+除网页外，项目还提供标准输入输出形式的 MCP 服务。在项目根目录执行 npm run mcp 即可启动，工具定义见 mcp.json 和 SKILL.md。MCP 探店同样读取 .env 中的配置。
+
+六、常见问题
+
+页面能打开但探店失败时，先检查 .env 是否与 package.json 位于同一目录，再确认 AMAP_WEB_KEY 是否为 Web 服务类型。地图区域空白时，通常是 AMAP_JS_KEY、安全密钥或 localhost 域名白名单没有配好。修改 .env 后需要停止服务并重新执行 npm start，新配置才会生效。

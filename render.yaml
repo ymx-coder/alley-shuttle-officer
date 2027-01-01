@@ -1,0 +1,30 @@
+# Render 常驻 Node 服务（推荐：缓存/限流/日预算单实例口径一致，冷启动可控）
+services:
+  - type: web
+    name: xiang-kou-jie-bo
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: "node server/index.mjs"
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: AMAP_WEB_KEY
+        sync: false
+      - key: AMAP_JS_KEY
+        sync: false
+      - key: AMAP_SECURITY_JS_CODE
+        sync: false
+      - key: QIANYU_API_KEY
+        sync: false
+      - key: DAILY_API_LIMIT
+        value: "2000"
+      - key: PROBE_RPM_LIMIT
+        value: "12"
+      - key: PROBE_CACHE_TTL_MS
+        value: "600000"
+      - key: TRUST_PROXY
+        value: "1"

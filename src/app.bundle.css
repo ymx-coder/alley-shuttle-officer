@@ -1,0 +1,2263 @@
+    :root {
+      --bg: #0e1015;
+      --surface: #171a22;
+      --surface-2: #1f232e;
+      --border: #2c3140;
+      --text: #f3f1eb;
+      --muted: #a1a6b4;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --purple: #c084fc;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 10px;
+    }
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.3px;
+    }
+    h1 .accent { color: var(--amber); }
+    .subtitle {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    input, button {
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 13px;
+      outline: none;
+    }
+    input:focus { border-color: var(--amber); }
+    #kw { min-width: 240px; flex: 1 1 240px; max-width: 380px; }
+    #city { width: 108px; }
+    button {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    button:hover:not(:disabled) { border-color: var(--amber); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary {
+      background: var(--amber);
+      color: #161208;
+      border-color: var(--amber);
+      font-weight: 700;
+    }
+    button.scene-btn.active {
+      background: var(--amber);
+      color: #161208;
+      border-color: var(--amber);
+      font-weight: 700;
+    }
+    button.preset-btn {
+      font-size: 12.5px;
+      padding: 5px 10px;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+    .status-bar {
+      min-height: 22px;
+      font-size: 13px;
+      color: var(--amber);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-bar.error { color: var(--red); }
+    .status-bar.ok { color: var(--green); }
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 8px 20px 26px;
+      display: grid;
+      grid-template-columns: minmax(0, 62%) minmax(340px, 38%);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .map-shell {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #141820;
+    }
+    #map {
+      width: 100%;
+      height: 620px;
+      position: relative;
+    }
+    .map-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .layer-toggle {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(18, 21, 28, 0.88);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      backdrop-filter: blur(6px);
+    }
+    .layer-toggle.on {
+      color: var(--text);
+      border-color: var(--amber);
+    }
+    .map-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 20;
+      background: rgba(14, 16, 21, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      color: #d6dae3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      backdrop-filter: blur(6px);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+    .badge.green { color: var(--green); border-color: rgba(74, 222, 128, 0.45); background: var(--green-soft); }
+    .badge.amber { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); }
+    .badge.red { color: var(--red); border-color: rgba(248, 113, 113, 0.45); background: var(--red-soft); }
+    .badge.cyan { color: var(--cyan); border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
+    .decision-box {
+      background: #221d14;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+    .decision-box.abstain {
+      background: #231922;
+      border-color: rgba(192, 132, 252, 0.35);
+      border-left-color: var(--purple);
+    }
+    .flip-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .flip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .flip-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #2a2f3d;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .flip-fill {
+      height: 100%;
+      width: 50%;
+      background: var(--amber);
+      transition: width 0.25s ease;
+    }
+    .flip-fill.inverted { background: var(--red); }
+    .flip-fill.safe { background: var(--green); }
+    .corner-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .corner-card button {
+      font-size: 12px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+    .rationale {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .guard-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--amber);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    tbody tr.best-row td { color: var(--green); font-weight: 600; }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .qr-grid { grid-template-columns: 1fr; }
+    }
+    .qr-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .qr-card.door { border-top: 3px solid var(--red); }
+    .qr-card.drop { border-top: 3px solid var(--green); }
+    .qr-title { font-size: 13px; font-weight: 700; }
+    .qr-card.door .qr-title { color: var(--red); }
+    .qr-card.drop .qr-title { color: var(--green); }
+    .qr-canvas {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+      width: 240px;
+      height: 240px;
+      image-rendering: pixelated;
+    }
+    .qr-link {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--cyan);
+      text-decoration: none;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .qr-link:hover { background: rgba(56, 189, 248, 0.12); }
+    details.ledger {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+    details.ledger summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ledger-meta {
+      margin: 8px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .empty-state {
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 14px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    footer {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 20px 28px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .amap-pin {
+      display: inline-block;
+      writing-mode: horizontal-tb;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+    .amap-pulse {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.35);
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.18);
+    }
+
+    /* 氛围层：暖光、散景和极光都在地图下面，不挡操作 */
+    :root{--bg:#070503;--surface:rgba(28,20,14,.72);--surface-2:rgba(43,30,20,.62);--border:rgba(240,176,112,.22);--text:#fff6e8;--muted:#cbb59b;--amber:#f0b070;--cyan:#6cb8ff;--radius:22px}
+    html{scroll-behavior:smooth}
+    body{background:radial-gradient(1100px 620px at 82% -10%,rgba(108,184,255,.20),transparent 60%),radial-gradient(900px 560px at 8% 0%,rgba(240,176,112,.24),transparent 58%),radial-gradient(760px 520px at 55% 115%,rgba(168,85,247,.13),transparent 60%),linear-gradient(180deg,#120b06 0%,#070503 46%,#050302 100%);min-height:100vh;overflow-x:hidden}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(115deg,transparent 30%,rgba(74,222,128,.05) 45%,rgba(108,184,255,.07) 55%,rgba(192,132,252,.05) 66%,transparent 80%);filter:blur(2px);animation:none}
+    body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+    @keyframes aurora{from{transform:translateX(-3%) skewX(-4deg);opacity:.55}to{transform:translateX(3%) skewX(3deg);opacity:1}}
+    #ambientCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+    header,main,footer{position:relative;z-index:1}
+    header{padding-top:34px}
+    h1{font-size:clamp(38px,5.4vw,64px);line-height:1.02;letter-spacing:-.02em;font-weight:900;text-shadow:0 10px 42px rgba(240,176,112,.28)}
+    h1 .accent{background:linear-gradient(92deg,#ffd9a0,#f0b070 42%,#ff8a5c 72%,#6cb8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .subtitle{max-width:880px;font-size:15.5px;line-height:1.75;color:#e6d2b8}
+    .toolbar{gap:10px}
+    input,button{border-radius:999px;background:rgba(20,16,13,.84);border-color:rgba(240,176,112,.28);box-shadow:inset 0 1px 0 rgba(255,246,232,.08),0 10px 28px rgba(0,0,0,.28)}
+    input{padding:12px 18px} input::placeholder{color:#9d8871}
+    input:focus{border-color:var(--amber);box-shadow:0 0 0 4px rgba(240,176,112,.16),0 12px 32px rgba(0,0,0,.32)}
+    button{padding:11px 18px;transition:transform .18s,border-color .18s,box-shadow .18s,background .18s}
+    button:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(255,217,160,.75);box-shadow:0 14px 34px rgba(240,176,112,.18)}
+    button:active:not(:disabled){transform:translateY(0) scale(.985)}
+    button.primary,button.scene-btn.active{background:linear-gradient(135deg,#ffd9a0,#f0b070 48%,#e07a3f);color:#241105;border-color:transparent;box-shadow:0 14px 38px rgba(240,140,70,.34),inset 0 1px 0 #fff8}
+    button.preset-btn{background:rgba(255,246,232,.055);color:#e8d5bd}
+    .status-bar{padding:9px 14px;border:1px solid rgba(240,176,112,.18);border-radius:999px;background:rgba(16,12,9,.78);backdrop-filter:blur(8px);width:fit-content;max-width:100%}
+    main{gap:20px;padding-bottom:34px}
+    .map-shell,.panel{border-radius:26px;border:1px solid rgba(240,176,112,.26);background:linear-gradient(160deg,rgba(36,26,18,.78),rgba(14,10,8,.82));backdrop-filter:blur(10px) saturate(1.2);box-shadow:0 30px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,246,232,.10)}
+    .map-shell{padding:8px} #map{border-radius:20px;overflow:hidden;height:min(68vh,660px);min-height:480px}
+    .map-hud-top{top:20px;left:20px}.map-legend{left:20px;bottom:20px;border-radius:999px;background:rgba(10,7,5,.82);border-color:rgba(240,176,112,.24);backdrop-filter:blur(8px);padding:8px 14px}
+    .layer-toggle{background:rgba(12,8,6,.72);padding:7px 13px}.layer-toggle.on{border-color:var(--amber);color:#ffe2b8;box-shadow:0 0 0 3px rgba(240,176,112,.13)}
+    .panel{padding:20px;gap:16px}
+    .badge{background:rgba(255,246,232,.06);border-color:rgba(240,176,112,.22);padding:4px 11px}
+    .decision-box{position:relative;border:1px solid rgba(240,176,112,.38);border-left:0;border-radius:20px;padding:18px;background:linear-gradient(145deg,rgba(240,176,112,.18),rgba(108,184,255,.08) 58%,rgba(20,13,9,.72));box-shadow:0 18px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12);font-size:16.5px}
+    .decision-box::before{content:"行前 30 秒 · 决策卡";display:block;font-size:11px;letter-spacing:.22em;color:var(--amber);font-weight:800;margin-bottom:8px}
+    .flip-box,.corner-card,details.ledger,.qr-card{border-radius:18px;background:rgba(255,246,232,.045);border-color:rgba(240,176,112,.18)}
+    .flip-track{height:9px;background:rgba(255,246,232,.10)} .flip-fill{background:linear-gradient(90deg,#6cb8ff,#4ade80,#f0b070);box-shadow:0 0 18px rgba(240,176,112,.45)}
+    .section-title{color:#ffd9a0;letter-spacing:.02em}
+    th{color:#d8bd9c} th,td{border-bottom-color:rgba(240,176,112,.13);padding:9px 7px}
+    tbody tr{transition:background .15s} tbody tr:hover{background:rgba(240,176,112,.07)}
+    .qr-card{padding:14px}.qr-canvas{border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+    body[data-scene="night"]{--amber:#ffb86b} body[data-scene="night"]::before{opacity:1}
+    body[data-scene="rain"]{--amber:#7dd3fc} body[data-scene="rain"] h1 .accent{background:linear-gradient(92deg,#bae6fd,#6cb8ff,#a78bfa);-webkit-background-clip:text;background-clip:text}
+    :focus-visible{outline:3px solid rgba(108,184,255,.75);outline-offset:2px}
+    ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:linear-gradient(#8a5a33,#4a2f1c);border-radius:99px}::-webkit-scrollbar-track{background:#0b0705}
+    @media(max-width:980px){#map{height:56vh;min-height:420px}header{padding-top:24px}}
+    @media(prefers-reduced-motion:reduce){body::before{animation:none}button{transition:none}}
+    /* 极光光带 */
+
+    
+    body::before{background:linear-gradient(102deg,transparent 18%,rgba(74,222,128,.10) 34%,rgba(45,212,191,.07) 46%,rgba(108,184,255,.10) 58%,rgba(192,132,252,.09) 72%,transparent 88%);mix-blend-mode:screen;animation:auroraReveal 1.2s ease-out both}
+    @keyframes auroraReveal{from{opacity:0;filter:blur(14px)}to{opacity:.9;filter:blur(2px)}}
+    .map-shell::after{content:"";position:absolute;inset:8px;border-radius:20px;pointer-events:none;z-index:5;box-shadow:inset 0 0 0 1px rgba(255,246,232,.10),inset 0 -90px 90px -50px rgba(5,3,2,.55),inset 0 70px 70px -50px rgba(108,184,255,.20)}
+
+    /* 背景分层，上面留暗、下面托住面板 */
+
+    
+    body{background:radial-gradient(900px 480px at 50% 108%,rgba(240,176,112,.20),transparent 62%),radial-gradient(1100px 620px at 84% -12%,rgba(108,184,255,.20),transparent 60%),linear-gradient(180deg,#1a110a 0%,#120b06 62%,#2a1a10 70%,#0a0604 100%)}
+    header::before{content:"";position:absolute;inset:-40px -10% auto;height:340px;pointer-events:none;opacity:.16;background:repeating-linear-gradient(118deg,transparent 0 54px,rgba(0,0,0,.55) 55px 61px,transparent 62px 118px);filter:blur(7px);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+    .map-shell,.panel{box-shadow:0 38px 90px rgba(0,0,0,.52),0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,246,232,.12)}
+
+    /* 古铜色边框和等宽数字 */
+
+    
+    :root{--sand:#e9c79d;--bronze:#a88462;--copper:#c8956a;--copper-deep:#6e472d;--amber-strip:#f0b070;--cream:#f1d7b4;--earth-blue:#6cb8ff;--deep:#050302}
+    .map-shell{border:1px solid rgba(200,149,106,.55);outline:1px solid rgba(110,71,45,.55);outline-offset:4px}
+    .panel{border-color:rgba(200,149,106,.42)}
+    .badge,.layer-toggle{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
+    .status-bar{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;border-color:rgba(108,184,255,.30)}
+
+    /* 标题上的小字和遥测条 */
+
+    
+    .hero-eyebrow{display:flex;align-items:center;gap:14px;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.34em;color:var(--copper);margin-bottom:14px}
+    .hero-rule{height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(240,176,112,.65),rgba(108,184,255,.55),transparent)}
+    .telemetry-strip{display:flex;flex-wrap:wrap;gap:8px 22px;margin:2px 0 12px;font:600 12px ui-monospace,Menlo,monospace;color:#b9a58d;letter-spacing:.06em}
+    .telemetry-strip b{color:#ffe2b8;font-size:14px}.tele-live{color:#4ade80;text-shadow:0 0 14px rgba(74,222,128,.65)}
+    h1{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif} .subtitle{border-left:2px solid rgba(240,176,112,.55);padding-left:14px}
+
+    /* 散景光晕，别太亮 */
+
+    
+    #ambientCanvas{opacity:.95;mix-blend-mode:screen}
+    .decision-box{box-shadow:0 22px 54px rgba(0,0,0,.40),0 0 42px rgba(240,176,112,.12),inset 0 1px 0 rgba(255,255,255,.14)}
+    .qr-card.drop{box-shadow:0 0 34px rgba(74,222,128,.12)} .qr-card.door{box-shadow:0 0 34px rgba(248,113,113,.10)}
+
+    /* 按钮按下去有一点回弹 */
+
+    
+    button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),border-color .18s,box-shadow .22s,background .25s}
+    button:active:not(:disabled){transform:translateY(1px) scale(.97,.94)}
+    .scene-btn.active{animation:scenePop .38s cubic-bezier(.34,1.8,.64,1)}
+    @keyframes scenePop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+    body{transition:background .8s ease} .decision-box,.panel,.map-shell{transition:border-color .5s,box-shadow .5s}
+    tbody tr.best-row{background:linear-gradient(90deg,rgba(74,222,128,.13),transparent)}
+
+    /* 地图四角的取景框 */
+
+    
+    .map-shell::before{content:"";position:absolute;inset:16px;z-index:6;pointer-events:none;border-radius:16px;background:linear-gradient(var(--copper),var(--copper)) left top/26px 2px,linear-gradient(var(--copper),var(--copper)) left top/2px 26px,linear-gradient(var(--copper),var(--copper)) right top/26px 2px,linear-gradient(var(--copper),var(--copper)) right top/2px 26px,linear-gradient(var(--copper),var(--copper)) left bottom/26px 2px,linear-gradient(var(--copper),var(--copper)) left bottom/2px 26px,linear-gradient(var(--copper),var(--copper)) right bottom/26px 2px,linear-gradient(var(--copper),var(--copper)) right bottom/2px 26px;background-repeat:no-repeat;opacity:.75}
+    .map-legend{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+    .amap-pin{backdrop-filter:blur(4px);letter-spacing:.03em}
+
+    /* 决策卡扫光 */
+
+    
+    .decision-box{overflow:hidden}
+    .decision-box::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 32%,rgba(255,246,232,.14) 48%,transparent 62%);transform:translateX(-120%);animation:none}
+    @keyframes filmSweep{0%,55%{transform:translateX(-120%)}78%,100%{transform:translateX(120%)}}
+    .flip-fill{position:relative}.section-title{display:flex;align-items:center;gap:10px}.section-title::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(240,176,112,.5),transparent)}
+
+    /* 窄屏和超宽屏 */
+
+    
+    @media(max-width:640px){header,main,footer{padding-left:14px;padding-right:14px}h1{font-size:42px}.hero-eyebrow{letter-spacing:.18em;font-size:9.5px}.telemetry-strip{gap:6px 14px;font-size:11px}#kw{max-width:none;flex-basis:100%}#city{flex:1}.toolbar button{flex:1 1 auto}#map{height:52vh;min-height:380px}.panel{padding:15px}.qr-canvas{width:min(240px,78vw);height:auto;aspect-ratio:1}.status-bar{border-radius:16px}}
+    @media(min-width:1500px){header,main,footer{max-width:1460px}#map{height:700px}}
+
+    /* 对比度、减少动效、打印；H 键藏界面方便录屏 */
+
+    
+    .subtitle{color:#ecd9bf}.rationale,.ledger-meta{color:#cdb69c}
+    body.ui-hidden header .toolbar,body.ui-hidden .telemetry-strip,body.ui-hidden .status-bar,body.ui-hidden footer{opacity:0;pointer-events:none}
+    header .toolbar,.telemetry-strip,.status-bar,footer{transition:opacity .35s}
+    @media(prefers-reduced-motion:reduce){.decision-box::after,.scene-btn.active{animation:none}#ambientCanvas{display:none}}
+    @media print{body{background:#fff;color:#111}#ambientCanvas,.toolbar,.map-hud-top{display:none!important}.panel,.map-shell{box-shadow:none;background:#fff}}
+
+
+    /* 场景底色与地图容器 */
+    #worldCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+    header,main,footer{position:relative;z-index:2}
+    body[data-world="aurora"]{background:radial-gradient(1100px 620px at 18% -8%,rgba(52,255,178,.28),transparent 62%),radial-gradient(900px 560px at 88% 0%,rgba(150,90,255,.30),transparent 60%),linear-gradient(180deg,#04121f 0%,#071a2b 46%,#0b2438 100%)}
+    body[data-world="spaceship"]{background:radial-gradient(1000px 600px at 82% -6%,rgba(255,166,66,.30),transparent 62%),radial-gradient(820px 520px at 8% 4%,rgba(90,170,255,.24),transparent 60%),linear-gradient(180deg,#120a08 0%,#1b100b 48%,#0a1424 100%)}
+    body[data-world="landscape"]{background:linear-gradient(155deg,#91c2bb,#284c46 55%,#0f282b)}
+    body[data-world="tower"]{background:radial-gradient(ellipse at 30% 65%,#345b81,#1b2141 48%,#0d1025)}
+    .map-shell{border:1px solid rgba(255,220,170,.55);box-shadow:0 0 0 6px rgba(20,16,12,.55),0 0 44px rgba(255,190,100,.35),0 34px 80px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18)}
+    body[data-world="aurora"] .map-shell{box-shadow:0 0 0 6px rgba(4,24,32,.6),0 0 48px rgba(64,255,190,.38),0 34px 80px rgba(0,0,0,.6)}
+    .map-shell::before{content:"◉ LIVE MAP SCREEN · 中央地图大屏";position:absolute;top:-30px;left:14px;z-index:5;font-size:11px;letter-spacing:.22em;color:#ffe2b0;text-shadow:0 0 14px rgba(255,180,80,.9)}
+    .map-shell::after{content:"";position:absolute;left:4%;right:4%;bottom:-46px;height:38px;background:radial-gradient(50% 100% at 50% 0%,rgba(140,220,255,.35),transparent 70%);filter:blur(8px);pointer-events:none}
+    #worldSwitch{position:fixed;right:16px;bottom:16px;z-index:40;border-radius:999px;padding:10px 16px;border:1px solid rgba(255,225,180,.6);background:rgba(12,14,22,.78);color:#ffe9c4;cursor:pointer;backdrop-filter:blur(10px)}
+      .lens-box,.counter-box,.spatial-box{border:1px solid rgba(255,225,180,.35);border-radius:18px;padding:14px 16px;background:rgba(10,16,28,.55);margin-top:12px}
+    .lens-box h3,.counter-box h3,.spatial-box h3{margin:0 0 8px;font-size:14px}
+    .counter-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed rgba(255,255,255,.14);font-size:12.5px}
+    .counter-row .changed{color:#ffd9a0;font-weight:800}.counter-row .same{color:#9fb3c8}
+    .spatial-box button{border-radius:999px;padding:6px 14px;cursor:pointer}
+
+    /* 3D 舞台：WebGL 画布铺满背景，地图大屏浮在场景中央 */
+    #stageCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;transition:opacity .6s}
+    .map-shell{transform-style:preserve-3d}
+    .map-shell.orbiting{transition:none;will-change:transform}
+    .map-shell:not(.orbiting){transition:transform .7s cubic-bezier(.22,1,.36,1)}
+    #stageControls{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;gap:8px;align-items:stretch}
+    #orbitPad{cursor:grab;touch-action:none;user-select:none;border-radius:16px;padding:10px 14px;border:1px solid rgba(255,225,180,.55);background:rgba(10,12,20,.72);color:#ffe9c4;font-size:12.5px;line-height:1.5;backdrop-filter:blur(10px);text-align:center}
+    #orbitPad:active{cursor:grabbing}
+    #orbitPad b{display:block;font-size:13px}
+    .stage-btn{border-radius:16px;padding:8px 12px;border:1px solid rgba(255,225,180,.45);background:rgba(10,12,20,.72);color:#ffe9c4;cursor:pointer;backdrop-filter:blur(10px);font-size:12.5px}
+    .stage-btn:hover{border-color:#f0b070}
+    #stageHint{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:39;font-size:11.5px;letter-spacing:.14em;color:rgba(255,240,214,.75);text-shadow:0 1px 10px rgba(0,0,0,.9);pointer-events:none;white-space:nowrap}
+    @media(max-width:760px){#stageHint{display:none}#orbitPad{padding:8px 10px}}
+    body.ui-hidden #stageControls,body.ui-hidden #stageHint,body.ui-hidden #worldSwitch{opacity:0;pointer-events:none}
+    #stageControls,#stageHint,#worldSwitch{transition:opacity .35s}
+
+    /* 电影画幅：暗角 + 上下黑边，内容层之上、交互之下 */
+    #cineVignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(115% 88% at 50% 44%,transparent 52%,rgba(0,0,0,.42) 88%,rgba(0,0,0,.72) 100%)}
+    #cineBars{position:fixed;inset:0;z-index:3;pointer-events:none}
+    #cineBars::before,#cineBars::after{content:"";position:absolute;left:0;right:0;height:26px;background:linear-gradient(180deg,rgba(0,0,0,.88),transparent)}
+    #cineBars::before{top:0}
+    #cineBars::after{bottom:0;transform:scaleY(-1)}
+    body.ui-hidden #cineVignette,body.ui-hidden #cineBars{opacity:1}
+    /* 骑行 / 舱内 HUD：细线字 + 弧线表，和参考视频同语言 */
+    #rideHud{position:fixed;inset:auto 0 72px 0;z-index:38;display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 18px rgba(0,0,0,.75);font-family:-apple-system,"SF Pro Display","PingFang SC",system-ui,sans-serif}
+    #rideHud[hidden]{display:none}
+    .hud-block{min-width:132px;padding:14px 18px 12px;border-radius:24px;border:.5px solid rgba(255,255,255,.30);background:linear-gradient(160deg,rgba(8,10,16,.80),rgba(8,10,16,.68));backdrop-filter:blur(10px) saturate(1.3) brightness(.86);-webkit-backdrop-filter:blur(10px) saturate(1.3) brightness(.86);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.45)}
+    .hud-block.right{text-align:right}
+    .hud-big{font-size:44px;font-weight:300;letter-spacing:.01em;line-height:1;font-variant-numeric:tabular-nums}
+    .hud-big small{font-size:15px;font-weight:500;opacity:.92;margin-left:3px}
+    .hud-label{font-size:10px;font-weight:600;letter-spacing:.26em;opacity:.92;margin-top:7px;text-transform:uppercase}
+    .hud-sub{font-size:11.5px;font-weight:500;opacity:.95;margin-top:4px;font-variant-numeric:tabular-nums}
+    .hud-arc{display:block;margin:0 0 2px auto}
+    .hud-arc .arc-track{stroke:rgba(255,255,255,.22)}
+    .hud-arc .arc-fill{stroke:#7dffd4;transition:stroke-dashoffset .18s linear}
+    body[data-world="spaceship"] .hud-arc .arc-fill{stroke:#f0b070}
+    @media(max-width:760px){#rideHud{padding:0 16px;bottom:118px}.hud-big{font-size:32px}.hud-block{min-width:86px}}
+
+    /* 苹果式按键：大圆角胶囊、毛玻璃、内高光、弹簧回弹 */
+    button,input{font-family:-apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    button{border-radius:999px;border:.5px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.30);letter-spacing:.01em;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .18s cubic-bezier(.22,1.4,.36,1),background .15s}
+    button:hover:not(:disabled){transform:translateY(-1px) scale(1.018);filter:brightness(1.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 14px 34px rgba(0,0,0,.36)}
+    button:active:not(:disabled){transform:scale(.955);transition-duration:.05s}
+    button:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(108,184,255,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+    button.primary{background:linear-gradient(180deg,#ffdca8,#f0b070 52%,#e07a3f);border-color:rgba(255,255,255,.45);color:#2a1403;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(120,50,0,.35),0 12px 32px rgba(240,140,70,.42)}
+    button.scene-btn{border-radius:999px;padding:10px 18px}
+    button.scene-btn.active{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,240,220,.88));color:#1c1206;font-weight:650;border-color:rgba(255,255,255,.7)}
+    button.preset-btn{border-radius:999px;background:rgba(255,255,255,.08)}
+    input{border-radius:18px;border:.5px solid rgba(255,255,255,.24);background:rgba(16,14,12,.76);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.28);transition:box-shadow .3s,border-color .25s}
+    input:focus{border-color:rgba(255,217,160,.8);box-shadow:0 0 0 4px rgba(240,176,112,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+    #worldSwitch{border-radius:999px;padding:12px 20px;font-weight:600}
+    #orbitPad{border-radius:24px;border:.5px solid rgba(255,255,255,.3);background:rgba(12,16,24,.78);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.38);transition:transform .34s cubic-bezier(.22,1.4,.36,1)}
+    #orbitPad:active{transform:scale(.97)}
+    .stage-btn{border-radius:999px;padding:10px 16px}
+    .layer-toggle{border-radius:999px}
+    .map-shell,.panel{border-radius:32px}
+    #map{border-radius:25px}
+    .decision-box,.flip-box,.corner-card,details.ledger,.qr-card{border-radius:24px}
+    @media(prefers-reduced-motion:reduce){button,.world-choice{transition:none}}
+
+    /* 电影感平替：只调三维舞台，不碰地图与二维码的颜色 */
+    #worldCanvas{filter:contrast(1.03) saturate(.86)}
+    #map,.qr-canvas{filter:none}
+    #cineVignette{z-index:1;background:radial-gradient(118% 92% at 50% 42%,transparent 54%,rgba(0,0,0,.34) 86%,rgba(0,0,0,.62) 100%)}
+    #cineBars{display:none}
+    body::after{display:none}
+    .verdict-subtitle{margin-top:-4px;padding:12px 18px;border-radius:14px;background:rgba(0,0,0,.72);color:#f2e3c2;text-align:center;font-family:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;font-size:17px;line-height:1.65;letter-spacing:.02em;box-shadow:inset 0 1px 0 rgba(255,246,232,.14)}
+    .verdict-subtitle[hidden]{display:none}
+    @media(max-width:640px){.verdict-subtitle{font-size:15px;padding:10px 14px}}
+    @media(prefers-reduced-motion:reduce){#worldCanvas{filter:contrast(1.03) saturate(.86)}}
+
+    /* 顶部可读性：标题区整块压一层深色半透明底，极光再亮也不糊字 */
+    header{width:calc(100% - 28px);max-width:1332px;margin:14px auto 0;padding:24px 26px 18px;border-radius:32px;border:.5px solid rgba(255,255,255,.30);background:linear-gradient(165deg,rgba(5,13,20,.84),rgba(5,10,16,.76));backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 24px 64px rgba(0,0,0,.50)}
+    header::before{display:none}
+    .hero-eyebrow{color:#ffd9a0;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+    h1{text-shadow:0 2px 22px rgba(0,0,0,.75)}
+    .subtitle{color:#fff3df;font-weight:550;text-shadow:0 1px 10px rgba(0,0,0,.8);border-left-color:#f0b070}
+    .badge{background:rgba(3,10,12,.88);border-color:rgba(255,255,255,.34);color:#f5ead6;font-weight:650;padding:6px 12px;text-shadow:none}
+    .badge.green{color:#86efac;background:rgba(3,18,10,.90);border-color:rgba(134,239,172,.65)}
+    .badge.amber{color:#fcd34d;background:rgba(22,15,3,.90);border-color:rgba(252,211,77,.65)}
+    .badge.red{color:#fca5a5;background:rgba(24,6,6,.90);border-color:rgba(252,165,165,.65)}
+    .badge.cyan{color:#7dd3fc;background:rgba(3,14,24,.90);border-color:rgba(125,211,252,.65)}
+    header input{background:rgba(3,9,13,.90);color:#ffffff;font-weight:550}
+    header input::placeholder{color:#e2d0b4;opacity:1;font-weight:500}
+    header button.scene-btn:not(.active),header button.preset-btn{background:linear-gradient(180deg,rgba(10,26,28,.92),rgba(6,16,18,.92));color:#ffedd2;border-color:rgba(255,255,255,.34)}
+    header .toolbar>span{color:#f0dcbc!important;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+    .telemetry-strip{color:#ecdcbf;font-weight:650;text-shadow:0 1px 8px rgba(0,0,0,.85)}
+    .telemetry-strip b{color:#ffffff}
+    .tele-live{color:#86efac}
+    .status-bar{background:rgba(3,10,13,.88);border-color:rgba(255,255,255,.30);color:#ffe2b8;font-weight:600}
+    .status-bar.ok{color:#86efac}.status-bar.error{color:#fca5a5}
+    @media(max-width:640px){
+      header{width:calc(100% - 20px);margin-top:10px;padding:18px 16px 14px;border-radius:26px}
+      .subtitle{font-size:14.5px;line-height:1.7}
+      /* HUD 缩小并抬到控制条上方，不再盖住地图和按钮 */
+      #rideHud{bottom:140px;padding:0 10px}
+      .hud-block{min-width:0;max-width:43vw;padding:8px 11px 7px;border-radius:18px}
+      .hud-big{font-size:22px}.hud-big small{font-size:11px}
+      .hud-label{font-size:8px;letter-spacing:.14em;margin-top:4px;white-space:nowrap}
+      .hud-sub{font-size:9.5px;margin-top:2px;white-space:nowrap}
+      .hud-arc{display:none}
+      #stageControls{left:10px;bottom:12px;gap:6px}
+      #orbitPad{padding:8px 11px;font-size:11px;border-radius:18px}
+      .stage-btn{padding:8px 11px;font-size:11.5px}
+      #worldSwitch{right:10px;bottom:84px;padding:9px 15px;font-size:12.5px}
+      .map-hud-top{top:12px;left:12px;right:12px;gap:5px}
+      .layer-toggle{font-size:11px;padding:6px 10px;background:rgba(5,10,14,.90);color:#f5ead6}
+      .map-legend{left:12px;right:12px;bottom:12px;background:rgba(5,10,14,.90);color:#f5ead6}
+    }
+
+    /* 移动端排版与可读性覆盖层。 */
+    @media (max-width:480px){
+      /* 四个场景同一无衬线字体栈；衬线仅保留桌面字幕条/分享图，移动端字幕改无衬线 */
+      body,h1,.decision-box,.verdict-subtitle,.subtitle,button,input{
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+      body{padding-bottom:env(safe-area-inset-bottom)}
+      /* 顶栏紧凑 */
+      header{width:calc(100% - 16px);margin-top:8px;padding:14px 14px 12px;border-radius:22px}
+      .hero-eyebrow{font-size:9px;letter-spacing:.16em;margin-bottom:8px}
+      h1{font-size:30px;line-height:1.1}
+      .subtitle{font-size:13.5px;line-height:1.6;margin:5px 0 10px;color:#E2E8F0}
+      .badge{font-size:11px;padding:4px 9px}
+      .toolbar{gap:8px;margin-bottom:8px}
+      header input{min-height:44px;padding:10px 14px;font-size:14px}
+      header input::placeholder{color:#CBD5E1}
+      #city{flex:1 1 34%}
+      #probeBtn{min-height:44px;flex:1 1 56%}
+      button.preset-btn{min-height:36px;padding:7px 11px;color:#E2E8F0}
+      .telemetry-strip{gap:5px 12px;font-size:11px;color:#CBD5E1;margin-bottom:8px}
+      .telemetry-strip b{font-size:15px;color:#FFFFFF;font-variant-numeric:tabular-nums}
+      .status-bar{font-size:12.5px;padding:8px 12px}
+      /* 情境按钮：40px 等宽 + 选中双编码（2px 亮条 + 700 + 底板加深） */
+      button.scene-btn{flex:1 1 calc(33.333% - 6px);min-height:40px;padding:8px 4px;font-size:13px;color:#E2E8F0;white-space:nowrap}
+      button.scene-btn.active{background:#1E293B;color:#FFFFFF;font-weight:700;
+        border-color:rgba(255,255,255,.55);box-shadow:inset 0 -2px 0 #F0B070,0 8px 20px rgba(0,0,0,.35)}
+      body[data-world="aurora"] button.scene-btn.active{box-shadow:inset 0 -2px 0 #5EEAD4,0 8px 20px rgba(0,0,0,.35)}
+      body[data-world="spaceship"] button.scene-btn.active{box-shadow:inset 0 -2px 0 #38BDF8,0 8px 20px rgba(0,0,0,.35)}
+      /* 地图高度冻结 + 预留高度防 CLS + 容器零 filter（tmcs 语义色不被主题滤镜污染） */
+      main{padding:10px 8px calc(18px + env(safe-area-inset-bottom));gap:12px}
+      .map-shell{padding:6px;border-radius:24px}
+      #map{height:clamp(190px,30svh,230px);min-height:190px;filter:none!important;border-radius:19px}
+      .map-hud-top{top:12px;left:12px;right:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+      .map-hud-top::-webkit-scrollbar{display:none}
+      .layer-toggle{flex:0 0 auto;min-height:32px;color:#E2E8F0}
+      .layer-toggle.on{color:#FFFFFF;font-weight:700;background:rgba(30,41,59,.95);
+        box-shadow:inset 0 -2px 0 #F0B070}
+      .map-legend{left:12px;right:12px;bottom:12px;font-size:11px;gap:5px 10px;padding:6px 10px;color:#E2E8F0}
+      /* 四个场景底板冻结：aurora 不透明 #0F172A */
+      body[data-world="aurora"] header,body[data-world="aurora"] .panel{background:#0F172A}
+      .panel{padding:14px;gap:12px;border-radius:24px}
+      /* 主裁决：四个场景统一 #FFFFFF、clamp(17px,1.15rem,21px)/700；min-height 防骨架跳动 */
+      .decision-box{font-size:clamp(17px,1.15rem,21px);font-weight:700;line-height:1.55;
+        color:#FFFFFF;padding:14px;min-height:118px}
+      .decision-box::before{font-size:10px;margin-bottom:6px}
+      .verdict-subtitle{font-size:16px;font-weight:700;line-height:1.55;color:#FFFFFF;
+        background:rgba(0,0,0,.85);padding:10px 14px}
+      /* KPI 大数字：翻转临界值与 HUD 大数字 clamp(24px,1.65rem,30px) 等宽数字 */
+      #flipValue{font-size:clamp(24px,1.65rem,30px);font-weight:800;color:#FFFFFF;
+        font-variant-numeric:tabular-nums;line-height:1.15}
+      .hud-big{font-size:clamp(24px,1.65rem,30px);font-variant-numeric:tabular-nums}
+      #rideHud{bottom:calc(132px + env(safe-area-inset-bottom));padding:0 8px}
+      .hud-block{padding:6px 10px 5px;border-radius:16px;max-width:40vw}
+      .hud-label{font-size:7.5px;margin-top:3px}
+      .hud-sub{font-size:9px;margin-top:1px}
+      /* 次级文字下限 #CBD5E1 */
+      .rationale,.ledger-meta,.empty-state,footer,th{color:#CBD5E1}
+      #flipSummary{color:#CBD5E1!important}
+      .corner-card>div>div:first-child{color:#CBD5E1!important}
+      #cornerFocusLabel{color:#FFFFFF}
+      .guard-list{color:#FCD34D}
+      .flip-box,.corner-card,details.ledger{color:#E2E8F0}
+      .corner-card[hidden]{display:none}
+      table{font-size:12px}
+      th,td{padding:7px 5px}
+      /* 双 URI 按钮 >=48px 热区 + safe-area */
+      .qr-link{display:inline-flex;align-items:center;justify-content:center;width:100%;
+        min-height:48px;padding:10px 18px;font-size:14px;font-weight:700;color:#7DD3FC}
+      footer{padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+      /* 固定控制条避开安全区 */
+      #stageControls{bottom:calc(12px + env(safe-area-inset-bottom))}
+      #worldSwitch{bottom:calc(84px + env(safe-area-inset-bottom));min-height:44px}
+      /* 选世界弹窗移动端不溢出 */
+      #worldPicker{padding:14px;overflow-y:auto}
+    }
+
+    /* 开局选择器让门楼露脸：选择器打开时主页面 UI 退场（选完淡入回来，
+       主页面布局与可读性层不动），标题靠上、选择卡沉底，中间整段留给
+       三维舞台中央的巷口门楼——打开作品先和参考视频一个感觉。 */
+    header,main,footer{transition:opacity .45s ease}
+    body:has(#worldPicker:not([hidden])) header,
+    body:has(#worldPicker:not([hidden])) main,
+    body:has(#worldPicker:not([hidden])) footer,
+    body:has(#worldPicker:not([hidden])) #stageControls,
+    body:has(#worldPicker:not([hidden])) #stageHint,
+    body:has(#worldPicker:not([hidden])) #worldSwitch{opacity:0;pointer-events:none}
+    @media(prefers-reduced-motion:reduce){header,main,footer{transition:none}}
+  
+    /* ===== 桌面大屏布局（>=1100px）：地图放大、动态背景露出来 =====
+       之前桌面是手机式纵向堆叠：顶栏又高又实、地图只有 68vh，
+       三维动态背景被 UI 盖得严严实实。现在按电脑网页做：
+       四周留 28px 边、面板之间留 20px 缝，背景从边和缝里透出来；
+       顶栏/地图框/右侧决策栏全是半透明毛玻璃，背景色温透过玻璃；
+       地图吃满剩余视口高度，右侧栏同高独立滚动，页面本身基本不滚。 */
+    @media (min-width:1100px){
+      header{
+        width:calc(100% - 72px);max-width:1720px;margin:26px auto 0;
+        padding:16px 24px 14px;border-radius:28px;
+        display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:center;
+        background:linear-gradient(165deg,rgba(5,13,20,.68),rgba(5,10,16,.58));
+        backdrop-filter:blur(12px) saturate(1.2);
+        -webkit-backdrop-filter:blur(12px) saturate(1.2);
+      }
+      .hero-eyebrow{grid-column:1/-1;margin-bottom:6px}
+      .title-row{grid-column:1/-1}
+      h1{font-size:40px}
+      .subtitle{grid-column:1/-1;max-width:none;font-size:13.5px;line-height:1.55;margin:4px 0 10px}
+      header .toolbar{grid-column:1/-1;margin-bottom:8px}
+      /* 快捷实测行和状态条同一行：状态靠右，不再单独占一行高度 */
+      header .toolbar:nth-child(5){grid-column:1;margin-bottom:0}
+      .telemetry-strip{display:none}
+      .status-bar{grid-column:2;justify-self:end;margin:0;white-space:nowrap}
+      #kw{flex:1 1 420px;max-width:560px}
+
+      main{
+        width:calc(100% - 72px);max-width:1720px;margin:20px auto 0;padding:0;
+        grid-template-columns:minmax(0,1fr) clamp(350px,24vw,440px);
+        gap:20px;align-items:stretch;
+      }
+      .map-shell{
+        height:calc(100dvh - 312px);min-height:500px;padding:10px;overflow:visible;
+        background:linear-gradient(160deg,rgba(20,26,34,.52),rgba(10,12,18,.44));
+        backdrop-filter:blur(10px) saturate(1.2);
+        -webkit-backdrop-filter:blur(10px) saturate(1.2);
+      }
+      #map{height:100%;min-height:0;border-radius:23px}
+      .map-hud-top{top:22px;left:22px}
+      .map-legend{left:22px;bottom:22px}
+
+      /* 右侧决策栏：同高毛玻璃，内容在栏内滚动，不把页面拉长盖住背景 */
+      .panel{
+        height:calc(100dvh - 312px);min-height:500px;overflow-y:auto;overscroll-behavior:contain;
+        padding:20px;scrollbar-width:thin;scrollbar-color:rgba(240,176,112,.45) transparent;
+        background:linear-gradient(165deg,rgba(10,16,24,.72),rgba(8,11,17,.64));
+        backdrop-filter:blur(12px) saturate(1.2);
+        -webkit-backdrop-filter:blur(12px) saturate(1.2);
+      }
+      .panel::-webkit-scrollbar{width:6px}
+      .panel::-webkit-scrollbar-thumb{background:rgba(240,176,112,.40);border-radius:999px}
+      .panel::-webkit-scrollbar-track{background:transparent}
+      .decision-box{background:linear-gradient(145deg,rgba(240,176,112,.16),rgba(108,184,255,.07) 58%,rgba(12,14,20,.52))}
+      .flip-box,.corner-card,details.ledger,.qr-card,.lens-box,.counter-box,.spatial-box{background:rgba(10,14,22,.42)}
+
+      footer{
+        width:calc(100% - 72px);max-width:1720px;margin:16px auto 24px;padding:12px 280px;
+        border-radius:20px;border:.5px solid rgba(255,255,255,.22);
+        background:rgba(6,10,16,.66);backdrop-filter:blur(10px) saturate(1.15);
+        -webkit-backdrop-filter:blur(10px) saturate(1.15);color:#e8dcc8;
+      }
+      /* HUD 收小贴边，不再压住大地图；舞台提示挪到顶部留边里 */
+      .map-shell::before{display:none}
+      .map-legend{left:auto;right:22px}
+      /* HUD 只压在地图列内，不盖右侧决策栏；更透、更小 */
+      #rideHud{bottom:104px;padding:0 calc(clamp(350px,24vw,440px) + 76px) 0 52px}
+      .hud-block{min-width:96px;padding:8px 12px 7px;border-radius:18px;
+        background:linear-gradient(160deg,rgba(8,10,16,.46),rgba(8,10,16,.34))}
+      .hud-big{font-size:25px}
+      #stageHint{bottom:auto;top:6px;font-size:10px;opacity:.9}
+      #stageControls{left:36px;bottom:18px}
+      #worldSwitch{right:36px;bottom:18px}
+    }
+    @media (min-width:1700px){
+      main{grid-template-columns:minmax(0,1fr) 480px}
+    }
+
+    /* ===== 手机/桌面版切换 =====
+       桌面版：脚本把视口切到 1280 宽，上面的桌面布局自然生效，
+       手机上整页按电脑网页排版后缩放呈现（可双指放大看地图）。
+       手机版：body[data-layout="mobile"] 强制单列，电脑上选了也变手机排版，
+       两侧留给动态背景。按钮常驻右上角，开局选场景时也能先选版本。 */
+    #layoutSwitch{
+      position:fixed;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:80;
+      min-height:44px;padding:10px 18px;border-radius:999px;
+      border:.5px solid rgba(255,255,255,.38);
+      background:linear-gradient(180deg,rgba(28,34,46,.72),rgba(10,13,20,.72));
+      color:#fff3df;font-size:14px;font-weight:650;letter-spacing:.02em;
+      backdrop-filter:blur(10px) saturate(1.25);-webkit-backdrop-filter:blur(10px) saturate(1.25);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.42);
+      transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .35s;
+    }
+    #layoutSwitch:active{transform:scale(.955)}
+    #layoutSwitch:focus-visible{outline:2px solid #f0b070;outline-offset:3px}
+    body.ui-hidden #layoutSwitch{opacity:0;pointer-events:none}
+    /* 开局标题给右上角按钮让位，不被压住 */
+    /* 手机切桌面版后整页被缩放，按钮放大到缩放后仍好点（触屏设备限定，
+       真电脑上不放大） */
+    @media(pointer:coarse){
+      body[data-layout="desktop"] #layoutSwitch{
+        top:30px;right:34px;min-height:92px;padding:22px 40px;
+        font-size:32px;border-radius:999px;
+      }
+      body[data-layout="desktop"] #worldSwitch{
+        right:34px;bottom:34px;min-height:92px;padding:22px 40px;font-size:30px;
+      }
+    }
+
+    /* 强制手机版：单列、地图在上决策卡在下，与小屏排版一致 */
+    body[data-layout="mobile"] header{
+      display:block;width:calc(100% - 16px);max-width:560px;
+      margin:8px auto 0;padding:14px 14px 12px;border-radius:22px;
+    }
+    body[data-layout="mobile"] h1{font-size:30px;line-height:1.1}
+    body[data-layout="mobile"] .subtitle{font-size:13.5px;line-height:1.6;margin:5px 0 10px}
+    body[data-layout="mobile"] .telemetry-strip{display:flex}
+    body[data-layout="mobile"] .status-bar{white-space:normal}
+    body[data-layout="mobile"] #kw{flex:1 1 100%;max-width:none}
+    body[data-layout="mobile"] main{
+      width:auto;max-width:560px;margin:0 auto;
+      padding:10px 8px calc(18px + env(safe-area-inset-bottom));
+      grid-template-columns:1fr;gap:12px;
+    }
+    body[data-layout="mobile"] .map-shell{height:auto;min-height:0;padding:6px;border-radius:24px}
+    body[data-layout="mobile"] #map{height:clamp(400px,54svh,560px);min-height:400px;border-radius:19px}
+    body[data-layout="mobile"] .map-hud-top{top:12px;left:12px;right:12px}
+    body[data-layout="mobile"] .map-legend{left:12px;right:12px;bottom:12px}
+    body[data-layout="mobile"] .panel{
+      height:auto;min-height:0;overflow:visible;padding:14px;border-radius:24px;
+    }
+    body[data-layout="mobile"] footer{
+      width:auto;max-width:560px;margin:0 auto;
+      padding:0 14px calc(96px + env(safe-area-inset-bottom));
+      border:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    body[data-layout="mobile"] #rideHud{padding:0 10px}
+    body[data-layout="mobile"] #stageControls{left:10px;bottom:12px}
+    body[data-layout="mobile"] #worldSwitch{right:10px;bottom:84px}
+    /* 强制手机版补齐小屏细节（桌面断点规则不带过来） */
+    body[data-layout="mobile"] .status-bar{width:100%;margin:0;justify-self:stretch}
+    body[data-layout="mobile"] button.scene-btn{flex:1 1 calc(33.333% - 6px);min-height:40px;white-space:nowrap}
+    body[data-layout="mobile"] button.scene-btn.active{
+      background:#1E293B;color:#FFFFFF;font-weight:700;
+      border-color:rgba(255,255,255,.55);box-shadow:inset 0 -2px 0 #F0B070,0 8px 20px rgba(0,0,0,.35);
+    }
+    body[data-layout="mobile"] #stageHint{display:none}
+    body[data-layout="mobile"] header .toolbar:nth-child(5){margin-bottom:8px}
+    /* 手机切桌面版：视口高按比例放大，100dvh 会把地图拉成几千像素高，
+       封顶到桌面一屏的量级；切换按钮再放大，缩放后仍有 44px 热区 */
+    @media(min-width:1100px) and (orientation:portrait){
+      body[data-layout="desktop"] .map-shell,
+      body[data-layout="desktop"] .panel{height:1080px;min-height:0}
+    }
+    @media(pointer:coarse){
+      body[data-layout="desktop"] #layoutSwitch{min-height:144px;padding:30px 54px;font-size:44px}
+      body[data-layout="desktop"] #worldSwitch{min-height:132px;padding:28px 48px;font-size:40px}
+    }
+    /* 小屏顶栏右侧装饰字让位给切换按钮，不被盖住 */
+    @media(max-width:640px){.hero-eyebrow span:last-child{display:none}}
+    /* 触屏判定不只靠 pointer 媒体（部分浏览器报 fine），脚本加 .touch 类兜底 */
+    body.touch[data-layout="desktop"] #layoutSwitch{
+      top:30px;right:34px;min-height:144px;padding:30px 54px;font-size:44px;border-radius:999px;
+    }
+    body.touch[data-layout="desktop"] #worldSwitch{
+      right:34px;bottom:34px;min-height:132px;padding:28px 48px;font-size:40px;
+    }
+    /* 竖屏切桌面版基本就是手机在用：切换按钮无条件放大，缩放后仍好点回手机版 */
+    @media(min-width:1100px) and (orientation:portrait){
+      body[data-layout="desktop"] #layoutSwitch{
+        top:30px;right:34px;min-height:144px;padding:30px 54px;font-size:44px;border-radius:999px;
+      }
+      body[data-layout="desktop"] #worldSwitch{
+        right:34px;bottom:34px;min-height:132px;padding:28px 48px;font-size:40px;
+      }
+    }
+    /* 放大后的切换按钮挪到右下、场景按钮上方，不盖顶栏徽章与情境按钮 */
+    @media(min-width:1100px) and (orientation:portrait){
+      body[data-layout="desktop"] #layoutSwitch{top:auto;bottom:196px}
+    }
+
+    /* ===== 手机版背景露出：玻璃透光 + 留缝（桌面零影响） =====
+       之前手机端 header/panel 在极光世界被冻结成不透明实底，
+       其余面板 alpha .66-.92、main 边距只有 8px，三维动态背景全被盖死。
+       现在与桌面版同一思路：面板改半透明毛玻璃（alpha .34-.52，
+       背景色温与流动粒子透过玻璃），四周留 14px 边、面板间留
+       16-18px 缝，背景从边和缝里整段露出来；可读性不靠实底，
+       靠文字阴影 + 输入框/徽章/决策卡等小元素保留较高 alpha。 */
+    @media (max-width:1099px){
+      header{
+        width:calc(100% - 28px);margin-top:14px;
+        background:linear-gradient(165deg,rgba(8,14,22,.84),rgba(6,10,16,.76));
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        border-color:rgba(255,255,255,.32);
+      }
+      main{padding:16px 14px calc(18px + env(safe-area-inset-bottom));gap:18px}
+      .map-shell{
+        padding:8px;
+        background:linear-gradient(160deg,rgba(12,18,26,.76),rgba(8,12,18,.70));
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        border-color:rgba(255,255,255,.30);
+      }
+      .panel{
+        background:linear-gradient(165deg,rgba(10,16,24,.86),rgba(7,11,18,.80));
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        border-color:rgba(255,255,255,.30);
+        text-shadow:0 1px 8px rgba(0,0,0,.55);
+      }
+      /* 覆盖 <=480px 冻结层的不透明实底，改半透明暗色渐变保留质感并免大面积毛玻璃合成 */
+      body[data-world="aurora"] header,body[data-world="aurora"] .panel{
+        background:linear-gradient(165deg,rgba(12,22,38,.86),rgba(7,14,26,.80))}
+      body[data-world="spaceship"] header,body[data-world="spaceship"] .panel{
+        background:linear-gradient(165deg,rgba(24,16,12,.86),rgba(10,12,20,.80))}
+      /* 内层小卡：取消嵌套 backdrop-filter，避免对 WebGL 画布叠多层离屏模糊 */
+      .decision-box{background:linear-gradient(145deg,rgba(240,176,112,.20),rgba(108,184,255,.10) 58%,rgba(10,13,19,.72))}
+      .flip-box,.corner-card,details.ledger,.qr-card,.lens-box,.counter-box,.spatial-box{
+        background:rgba(10,15,24,.68);backdrop-filter:none;-webkit-backdrop-filter:none}
+      .verdict-subtitle{background:rgba(0,0,0,.72)}
+      /* 小元素保留较高 alpha 保可读：输入框/徽章/状态/情境与快捷按钮 */
+      header input{background:rgba(3,9,13,.82)}
+      header button.scene-btn:not(.active),header button.preset-btn{
+        background:linear-gradient(180deg,rgba(10,26,28,.78),rgba(6,16,18,.78))}
+      .badge{background:rgba(3,10,12,.76)}
+      .badge.green{background:rgba(3,18,10,.78)}.badge.amber{background:rgba(22,15,3,.78)}
+      .badge.red{background:rgba(24,6,6,.78)}.badge.cyan{background:rgba(3,14,24,.78)}
+      .status-bar{background:rgba(3,10,13,.82);backdrop-filter:none;-webkit-backdrop-filter:none}
+      .layer-toggle{background:rgba(5,10,14,.80)}
+      .map-legend{background:rgba(5,10,14,.82);backdrop-filter:none;-webkit-backdrop-filter:none}
+      /* 页脚也成一块浮起半透明卡，四周露背景且零模糊负担 */
+      footer{
+        margin:0 14px calc(96px + env(safe-area-inset-bottom));
+        padding:14px 16px;border-radius:22px;
+        border:.5px solid rgba(255,255,255,.26);
+        background:rgba(6,10,16,.76);
+        backdrop-filter:none;-webkit-backdrop-filter:none;
+        color:#e8dcc8;text-shadow:0 1px 8px rgba(0,0,0,.6);
+      }
+      /* HUD 与固定控制条保留轻毛玻璃（<=6px）兼顾精致度与帧率 */
+      .hud-block{background:linear-gradient(160deg,rgba(8,10,16,.72),rgba(8,10,16,.62))}
+      #worldSwitch,#orbitPad,.stage-btn{background:rgba(10,12,20,.76)}
+      #layoutSwitch{background:linear-gradient(180deg,rgba(24,30,42,.80),rgba(10,13,20,.80))}
+      /* 暗角收轻，别把露出的背景又压黑 */
+      #cineVignette{background:radial-gradient(118% 92% at 50% 42%,transparent 58%,rgba(0,0,0,.26) 88%,rgba(0,0,0,.46) 100%)}
+    }
+    /* 电脑上强制手机版：同一套降载半透明玻璃（免全屏毛玻璃） */
+    body[data-layout="mobile"] header,body[data-layout="mobile"] .panel{
+      background:linear-gradient(165deg,rgba(10,16,24,.84),rgba(7,11,18,.78));
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+      border-color:rgba(255,255,255,.32);
+    }
+    body[data-layout="mobile"] .map-shell{
+      background:linear-gradient(160deg,rgba(12,18,26,.76),rgba(8,12,18,.70));
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    body[data-layout="mobile"] .flip-box,body[data-layout="mobile"] .corner-card,
+    body[data-layout="mobile"] details.ledger,body[data-layout="mobile"] .qr-card,
+    body[data-layout="mobile"] .lens-box,body[data-layout="mobile"] .counter-box,
+    body[data-layout="mobile"] .spatial-box,body[data-layout="mobile"] button,
+    body[data-layout="mobile"] input,body[data-layout="mobile"] .status-bar,
+    body[data-layout="mobile"] .map-legend{
+      backdrop-filter:none;-webkit-backdrop-filter:none;
+    }
+    body[data-layout="mobile"] #scenePeekBtn,body[data-layout="mobile"] #worldSwitch,
+    body[data-layout="mobile"] #orbitPad,body[data-layout="mobile"] #layoutSwitch,
+    body[data-layout="mobile"] .stage-btn,body[data-layout="mobile"] .hud-block{
+      backdrop-filter:blur(4px) saturate(1.1);-webkit-backdrop-filter:blur(4px) saturate(1.1);
+    }
+    body[data-layout="mobile"] main{gap:18px;padding-top:16px}
+
+    /* ===== 手机主界面让画面：顶栏压缩 + Peek 抽屉 + 赏景 =====
+       之前手机首屏顶栏（标题/徽章/副标题/搜索/情境/快捷/遥测/状态）
+       占约三分之二屏，地图和背景只剩边缘。保留常用操作：
+       顶栏去卡片化只留标题+搜索+情境一行、快捷横滑、状态单行；
+       决策栏默认 Peek 收起（结果出来自动展开）；赏景键一键藏 UI；
+       拖轨道盘时界面退避。桌面版零影响。 */
+    #panelToggle,#scenePeekBtn{display:none}
+    header,main,footer,#rideHud{transition:opacity .35s ease}
+    body.scene-peek header,body.scene-peek main,body.scene-peek footer,
+    body.scene-peek #rideHud,body.scene-peek #stageHint{opacity:.05;pointer-events:none}
+    body.ui-retreat header,body.ui-retreat main,body.ui-retreat footer{opacity:.16;pointer-events:none}
+    @media (prefers-reduced-motion:reduce){header,main,footer,#rideHud{transition:none}}
+    @media (max-width:1099px){
+      html,body{min-height:100dvh;overflow-x:clip}
+      header{margin-top:10px;padding:12px 14px 10px;border-radius:24px;
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      .hero-eyebrow,.subtitle,.telemetry-strip{display:none}
+      h1{font-size:26px;line-height:1.15}
+      .title-row{gap:8px;flex-wrap:nowrap}
+      #envBadges{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:52vw}
+      #envBadges::-webkit-scrollbar{display:none}
+      .badge{flex:0 0 auto;font-size:10.5px;padding:3px 8px}
+      header .toolbar{gap:6px;margin-bottom:6px}
+      header input{min-height:42px;padding:9px 13px}
+      button.scene-btn{min-height:36px;padding:7px 4px}
+      /* 快捷实测紧凑换行排齐，手机任意宽度绝不半露或裁切按钮 */
+      header .toolbar:nth-child(5){flex-wrap:wrap;overflow:visible;gap:5px;padding-bottom:0}
+      header .toolbar:nth-child(5)>span{display:none}
+      button.preset-btn{flex:0 1 auto;min-height:32px;padding:5px 9px;font-size:11.5px;white-space:nowrap}
+      .status-bar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        padding:7px 11px;font-size:12px}
+      main{padding:12px 12px calc(14px + env(safe-area-inset-bottom));gap:14px}
+      #map{height:clamp(330px,44dvh,480px);min-height:330px}
+      .map-hud-top{top:10px;left:10px;right:10px;flex-wrap:wrap;overflow:visible;gap:5px}
+      .map-hud-top .layer-toggle{flex:0 1 auto;min-height:29px;padding:4px 9px;font-size:11.5px;white-space:nowrap}
+      .map-legend{left:10px;right:10px;bottom:10px;max-width:calc(100% - 20px);border-radius:14px;padding:6px 10px;gap:4px 10px;flex-wrap:wrap;overflow:visible;white-space:normal;line-height:1.4}
+      #mapStatusText{flex-basis:100%}
+      /* HUD 只留大数字小块，不再压地图两侧 */
+      #rideHud{bottom:auto;top:calc(196px + env(safe-area-inset-top));padding:0 18px;pointer-events:none}
+      .hud-block{padding:5px 9px 4px;border-radius:14px;max-width:34vw}
+      .hud-big{font-size:18px}.hud-label,.hud-sub{display:none}
+      #stageHint{display:none}
+      #orbitPad span{display:none}
+      #orbitPad{padding:9px 13px}
+      .stage-btn{padding:9px 13px}
+      #worldSwitch{bottom:calc(72px + env(safe-area-inset-bottom));right:12px;padding:9px 14px;font-size:12.5px}
+      #stageControls{left:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
+      footer{font-size:11px;line-height:1.6;padding:11px 13px;margin-bottom:calc(72px + env(safe-area-inset-bottom))}
+      /* 决策栏 Peek 抽屉：默认只露把手+徽章+裁决首行，背景整段露出 */
+      #panelToggle{display:block;width:100%;min-height:44px;padding:10px 14px;
+        border-radius:999px;border:.5px solid rgba(255,255,255,.38);
+        background:linear-gradient(180deg,rgba(28,34,46,.62),rgba(10,13,20,.62));
+        color:#fff3df;font-size:14px;font-weight:650}
+      body.panel-peek .panel{max-height:172px;overflow:hidden;
+        -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);
+        mask-image:linear-gradient(180deg,#000 78%,transparent)}
+      body.panel-peek .decision-box{min-height:0}
+      /* 赏景键：常驻右下、场景切换上方，藏 UI 后只剩它 */
+      #scenePeekBtn{display:block;position:fixed;z-index:75;
+        right:12px;bottom:calc(124px + env(safe-area-inset-bottom));
+        min-height:44px;padding:10px 18px;border-radius:999px;
+        border:.5px solid rgba(255,255,255,.42);
+        background:linear-gradient(180deg,rgba(20,26,36,.84),rgba(10,13,20,.84));
+        color:#fff3df;font-size:14px;font-weight:650;
+        backdrop-filter:blur(4px) saturate(1.1);-webkit-backdrop-filter:blur(4px) saturate(1.1);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 32px rgba(0,0,0,.42)}
+      #scenePeekBtn:active{transform:scale(.955)}
+      body:has(#worldPicker:not([hidden])) #scenePeekBtn{opacity:0;pointer-events:none}
+    }
+    /* 电脑强制手机版同一套让画面 */
+    body[data-layout="mobile"] #panelToggle{display:block;width:100%;min-height:44px}
+    body[data-layout="mobile"].panel-peek .panel{max-height:172px;overflow:hidden}
+    body[data-layout="mobile"] .hero-eyebrow,
+    body[data-layout="mobile"] .subtitle,
+    body[data-layout="mobile"] .telemetry-strip{display:none}
+    @media (max-width:1099px){
+      h1{white-space:nowrap}
+      #envBadges{display:none}
+      #rideHud{display:none}
+      #scenePeekBtn{right:auto;left:12px}
+    }
+    /* 手机竖屏地图框拉长；横屏按视口高收，避免一屏全是地图 */
+    @media (max-width:1099px) and (orientation:landscape){
+      #map{height:72dvh;min-height:260px}
+    }
+
+    /* 天气氛围层：远中层在玻璃后、近层从面板前飘过，错开形成裸眼纵深；
+       两层都不拦点击，近层粒子透明度由脚本控制，不糊字。 */
+    #weatherBackCanvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;pointer-events:none}
+    #weatherCanvas{position:fixed;inset:0;width:100vw;height:100dvh;z-index:30;pointer-events:none}
+    @media (prefers-reduced-motion:reduce){#weatherCanvas,#weatherBackCanvas{display:none}}
+    /* 当前天气按钮带对应色光，点下去立刻能看出切到了哪一种 */
+    body[data-scene="day"] .scene-btn.active{box-shadow:0 0 0 1px rgba(255,205,120,.75),0 8px 28px rgba(245,158,11,.38)}
+    body[data-scene="cloudy"] .scene-btn.active{box-shadow:0 0 0 1px rgba(203,213,225,.8),0 8px 28px rgba(100,116,139,.5)}
+    body[data-scene="night"] .scene-btn.active{box-shadow:0 0 0 1px rgba(196,181,253,.85),0 8px 30px rgba(76,29,149,.55)}
+    body[data-scene="rain"] .scene-btn.active{box-shadow:0 0 0 1px rgba(125,211,252,.9),0 8px 30px rgba(2,132,199,.55)}
+    body[data-scene="snow"] .scene-btn.active{box-shadow:0 0 0 1px rgba(255,255,255,.95),0 8px 30px rgba(186,230,253,.6)}
+    body[data-scene="cloudy"]{--amber:#cbd5e1}
+    body[data-scene="snow"]{--amber:#e0f2fe}
+    body[data-scene="snow"] h1 .accent{background:linear-gradient(92deg,#ffffff,#bae6fd,#e0e7ff);-webkit-background-clip:text;background-clip:text}
+    body[data-scene="cloudy"] h1 .accent{background:linear-gradient(92deg,#e2e8f0,#94a3b8,#cbd5e1);-webkit-background-clip:text;background-clip:text}
+    /* 天气声开关：与快捷按钮同款胶囊，五种天气都能开关 */
+    #soundBtn{flex:0 0 auto;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:650;
+      background:rgba(12,18,28,.82);color:#e8d5bd;border:.5px solid rgba(255,255,255,.34);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+    #soundBtn:disabled{opacity:.42;cursor:not-allowed}
+    #soundBtn[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(224,242,254,.88));color:#0c2233}
+    /* 冷探店骨架：点击瞬间就有反馈，不空白等 */
+    .decision-box.probing{opacity:.82}
+    .decision-box.probing::after{animation-duration:1.1s}
+    @media (max-width:1099px){
+      /* 五个情境按钮一行排满，不折行吃屏 */
+      button.scene-btn{flex:1 1 calc(20% - 5px);min-width:0;min-height:38px;padding:7px 1px;font-size:12px;white-space:nowrap}
+      #soundBtn{min-height:34px;padding:6px 12px}
+    }
+    body[data-layout="mobile"] button.scene-btn{flex:1 1 calc(20% - 5px);min-width:0;padding:7px 1px;font-size:12px}
+
+    /* 五个情境按钮手机端独占一行：换行占位只在窄屏出现 */
+    .toolbar-break{display:none}
+    @media (max-width:1099px){.toolbar-break{display:block;flex-basis:100%;height:0;margin:-3px 0}}
+    body[data-layout="mobile"] .toolbar-break{display:block;flex-basis:100%;height:0;margin:-3px 0}
+
+    /* ===== 手机可读性收口：粒子再密也不许糊字 =====
+       近层天气画布整体压淡，赏景（藏 UI）时才恢复满强度；
+       手机面板改深底强模糊，标题去渐变，按钮/输入/状态全实底白字。 */
+    #weatherCanvas{opacity:.62}
+    body[data-scene="night"] #weatherCanvas{opacity:.85}
+    body.scene-peek #weatherCanvas{opacity:1}
+    @media (max-width:1099px){
+      #weatherCanvas{opacity:.45}
+      body[data-scene="night"] #weatherCanvas{opacity:.8}
+      #weatherBackCanvas{opacity:.8}
+      body.scene-peek #weatherCanvas,body.scene-peek #weatherBackCanvas{opacity:1}
+      header,.panel{
+        background:linear-gradient(165deg,rgba(8,14,22,.88),rgba(6,10,16,.84));
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        border-color:rgba(255,255,255,.28);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 36px rgba(0,0,0,.44)}
+      .map-shell{
+        background:linear-gradient(160deg,rgba(10,16,24,.78),rgba(7,11,18,.74));
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      button,input{backdrop-filter:none;-webkit-backdrop-filter:none}
+      h1{color:#fff8ec;text-shadow:0 2px 14px rgba(0,0,0,.75)}
+      h1 .accent,body[data-scene] h1 .accent{background:none;-webkit-background-clip:initial;background-clip:initial;color:#ffb35c}
+      header input{font-size:16px;color:#ffffff;background:rgba(4,8,13,.92);
+        border-color:rgba(255,255,255,.36);backdrop-filter:none;-webkit-backdrop-filter:none}
+      header input::placeholder{color:#c9d2dc}
+      header button.scene-btn,header button.preset-btn,#soundBtn{
+        color:#ffffff;background:rgba(7,13,21,.92);font-weight:700;
+        border-color:rgba(255,255,255,.36);backdrop-filter:none;-webkit-backdrop-filter:none;
+        text-shadow:0 1px 6px rgba(0,0,0,.7)}
+      button.scene-btn{font-size:12.5px;min-height:40px}
+      button.primary,button.scene-btn.active{color:#241105;text-shadow:none}
+      .status-bar{color:#8ff0b3;background:rgba(4,10,14,.94);font-size:12.5px;font-weight:650;
+        border-color:rgba(134,239,172,.42);backdrop-filter:none;-webkit-backdrop-filter:none}
+      .status-bar.error{color:#ffb4a8}
+      .map-hud-top .layer-toggle{color:#ffffff;background:rgba(6,11,17,.92);font-weight:700;
+        border-color:rgba(255,255,255,.38);backdrop-filter:none;-webkit-backdrop-filter:none}
+      .map-hud-top .layer-toggle.on{color:#ffd9a0}
+      .map-legend{color:#ffffff;background:rgba(5,9,14,.94);font-weight:650;
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      #scenePeekBtn,#worldSwitch,#layoutSwitch{color:#ffffff;background:rgba(6,11,17,.92);font-weight:700}
+      .panel,.decision-box,.section-title{color:#fff6e8}
+      .badge{color:#ffffff;background:rgba(10,16,24,.88)}
+    }
+
+    /* 背景拖拽旋转：空白处抓手光标，拖动中界面退避露出背景。
+       开局选场景页的空白处同样可拖（场景卡是按钮，保持 pointer），
+       触屏背景区上下左右拖都转视角（touch-action:none，无方向锁），页面滚动从决策面板起手；拖动时选场景卡退避变淡。 */
+    #stageCanvas,header,main,footer,#worldPicker{cursor:grab}
+    #worldPicker,header,footer,#stageCanvas{touch-action:none}
+    .panel{touch-action:pan-y}
+    .picker-card{transition:opacity .3s ease}
+    .panel,#map{cursor:auto}
+    button,a,summary{cursor:pointer}
+    input,textarea{cursor:text}
+    body.bg-dragging,body.bg-dragging header,body.bg-dragging main,body.bg-dragging footer,body.bg-dragging #worldPicker{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+    body.bg-dragging header,body.bg-dragging main,body.bg-dragging footer{opacity:.55}
+    body.bg-dragging .picker-card{opacity:.38}
+    body.scene-peek{touch-action:none}
+    html:has(body.scene-peek){touch-action:none;overscroll-behavior:none}
+    body.scene-peek{cursor:grab;overscroll-behavior:none}
+    body.scene-peek.bg-dragging{cursor:grabbing!important}
+    @media(prefers-reduced-motion:reduce){.picker-card{transition:none}}
+
+    /* 背景/布局协调收口：四个场景只换色温，不换明暗档位；
+       暗角强度统一，切换靠曝光与背景渐变，不靠 blur 压暗。 */
+    body{transition:background .8s ease}
+    #cineVignette{transition:opacity .8s ease;background:radial-gradient(118% 92% at 50% 42%,transparent 62%,rgba(0,0,0,.16) 88%,rgba(0,0,0,.30) 100%)}
+    body[data-world="aurora"] #cineVignette{background:radial-gradient(118% 92% at 50% 42%,transparent 56%,rgba(2,12,18,.30) 88%,rgba(2,12,18,.52) 100%)}
+    body[data-world="spaceship"] #cineVignette{background:radial-gradient(118% 92% at 50% 42%,transparent 56%,rgba(16,8,4,.30) 88%,rgba(16,8,4,.52) 100%)}
+    /* 手机端快捷地标行与地图 HUD/图例均已清晰换行排布，取消右缘裁切遮罩 */
+    @media (max-width:1099px){
+      header .toolbar:nth-child(5),.map-legend,.map-hud-top{
+        -webkit-mask-image:none;
+        mask-image:none}
+    }
+    @media(prefers-reduced-motion:reduce){body,#cineVignette{transition:none}}
+
+    /* Keep type legible over weather while letting the edge light through. */
+    .panel{
+      backdrop-filter:blur(10px) saturate(1.2);
+      -webkit-backdrop-filter:blur(10px) saturate(1.2);
+    }
+    .panel{color:#fff8ee}
+    .panel .rationale,.panel .ledger-meta,.panel details.ledger summary{color:#e1d1bd}
+    button:focus-visible,a:focus-visible,summary:focus-visible{
+      outline:3px solid #a8dcff;outline-offset:3px
+    }
+    @media (max-width:1099px){
+      /* 手机毛玻璃降载：大面积面板改半透明实色+内高光描边替代全屏高斯模糊，
+         小悬浮胶囊封顶 blur(4px) 且拖拽期间全关，保证 WebGL 高帧率与文字清晰可读。 */
+      header,.panel,.map-shell,footer,button,input,
+      .flip-box,.corner-card,details.ledger,.qr-card,.lens-box,.counter-box,.spatial-box,
+      .status-bar,.map-legend,.layer-toggle,.amap-pin{
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+      }
+      #scenePeekBtn,#worldSwitch,#orbitPad,#layoutSwitch,.stage-btn,.hud-block{
+        backdrop-filter:blur(4px) saturate(1.1);
+        -webkit-backdrop-filter:blur(4px) saturate(1.1);
+      }
+      body.bg-dragging #scenePeekBtn,body.bg-dragging #worldSwitch,body.bg-dragging #orbitPad,
+      body.bg-dragging #layoutSwitch,body.bg-dragging .stage-btn,body.bg-dragging .hud-block,
+      body.ui-retreat #scenePeekBtn,body.ui-retreat #worldSwitch,body.ui-retreat #orbitPad,
+      body.ui-retreat #layoutSwitch,body.ui-retreat .stage-btn,body.ui-retreat .hud-block{
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+      }
+      /* Match the foreground to the selected pill, including at <=480px. */
+      header button.scene-btn.active{
+        background:linear-gradient(180deg,#fff8eb,#ecd5b8);
+        color:#24180f;text-shadow:none;border-color:rgba(255,255,255,.85)
+      }
+    }
+    /* 触屏设备（含手机切桌面版 1280px 视口）：同样移除大面积面板毛玻璃，改高可读半透明实色，防止真机切桌面版掉帧。 */
+    @media (pointer:coarse){
+      header,.panel,.map-shell,footer,button,input,.status-bar,.map-legend,.layer-toggle,.amap-pin{
+        backdrop-filter:none!important;
+        -webkit-backdrop-filter:none!important;
+      }
+      header,.panel{background:linear-gradient(165deg,rgba(8,14,22,.88),rgba(6,10,16,.84))}
+      .map-shell{background:linear-gradient(160deg,rgba(12,18,26,.80),rgba(8,12,18,.76))}
+      footer{background:rgba(6,10,16,.84)}
+      #scenePeekBtn,#worldSwitch,#orbitPad,#layoutSwitch,.stage-btn,.hud-block{
+        backdrop-filter:blur(4px);
+        -webkit-backdrop-filter:blur(4px);
+      }
+    }
+    body.touch header,body.touch .panel,body.touch .map-shell,body.touch footer,
+    body.touch button,body.touch input,body.touch .status-bar,body.touch .map-legend,
+    body.touch .layer-toggle,body.touch .amap-pin{
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+    }
+    body.touch header,body.touch .panel{background:linear-gradient(165deg,rgba(8,14,22,.88),rgba(6,10,16,.84))}
+    body.touch .map-shell{background:linear-gradient(160deg,rgba(12,18,26,.80),rgba(8,12,18,.76))}
+    body.touch footer{background:rgba(6,10,16,.84)}
+    body.touch #scenePeekBtn,body.touch #worldSwitch,body.touch #orbitPad,
+    body.touch #layoutSwitch,body.touch .stage-btn,body.touch .hud-block{
+      backdrop-filter:blur(4px);
+      -webkit-backdrop-filter:blur(4px);
+    }
+    body[data-layout="mobile"].bg-dragging #scenePeekBtn,body[data-layout="mobile"].bg-dragging #worldSwitch,
+    body[data-layout="mobile"].bg-dragging #orbitPad,body[data-layout="mobile"].bg-dragging #layoutSwitch,
+    body[data-layout="mobile"].ui-retreat #scenePeekBtn,body[data-layout="mobile"].ui-retreat #worldSwitch,
+    body[data-layout="mobile"].ui-retreat #orbitPad,body[data-layout="mobile"].ui-retreat #layoutSwitch{
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+    }
+
+/* 光雾只叠在舞台与面板之间，渐变层随世界交叉淡入。 */
+#cineVignette .cine-light,#cineVignette .cine-haze{position:absolute;inset:0;pointer-events:none}
+#cineVignette .cine-light{opacity:0;transition:opacity 1.4s ease}
+#cineVignette .aurora-light{background:radial-gradient(ellipse 48% 65% at 14% 0%,rgba(92,208,193,.07),transparent 75%),linear-gradient(118deg,transparent 22%,rgba(151,220,204,.022) 34%,transparent 46%)}
+#cineVignette .spaceship-light{background:radial-gradient(ellipse 46% 62% at 83% 0%,rgba(255,184,114,.065),transparent 75%),linear-gradient(242deg,transparent 24%,rgba(255,204,150,.02) 36%,transparent 48%)}
+body[data-world="aurora"] .aurora-light,body[data-world="spaceship"] .spaceship-light{opacity:1}
+#cineVignette .cine-haze{background:radial-gradient(ellipse 90% 35% at 50% 100%,rgba(99,139,151,.045),transparent 75%);animation:none}
+@keyframes cine-breathe{from{opacity:.45}to{opacity:1}}
+@media(max-width:1099px){#cineVignette .cine-light{opacity:0}body[data-world="aurora"] .aurora-light,body[data-world="spaceship"] .spaceship-light{opacity:.6}#cineVignette .cine-haze{animation:none;opacity:.55}}
+@media(prefers-reduced-motion:reduce){#cineVignette .cine-light{transition:none}#cineVignette .cine-haze{animation:none}}
+.stage-dissolve{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0}
+
+/* Desktop scenic mode must be independently reachable, not only by mobile CSS. */
+@media (min-width:1100px){
+  #scenePeekBtn{display:block;position:fixed;z-index:75;left:20px;bottom:85px;padding:10px 18px;min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.42);background:rgba(6,11,17,.9);color:#fff;font-size:14px;font-weight:700}
+  body:has(#worldPicker:not([hidden])) #scenePeekBtn{opacity:0;pointer-events:none}
+}
+body.scene-peek header,body.scene-peek main,body.scene-peek footer,body.scene-peek #rideHud,body.scene-peek #stageHint{opacity:0;pointer-events:none}
+
+    /* 快捷实测八个地标：桌面两行等宽排齐，手机单行横滑不遮字 */
+    @media (min-width:1100px){
+      header .toolbar:nth-child(5){align-content:center}
+      header .toolbar:nth-child(5) .preset-btn{flex:1 1 128px;max-width:196px;white-space:nowrap}
+    }
+    @media (max-width:1099px){
+      header .toolbar:nth-child(5) .preset-btn{flex:0 1 auto;white-space:nowrap}
+      header .toolbar:nth-child(5) #soundBtn{flex:0 1 auto;min-height:32px;padding:5px 9px;font-size:11.5px;white-space:nowrap}
+    }
+    /* 阴天灰蒙蒙：舞台降饱和压亮，雾感漫射无硬影 */
+    body[data-scene="cloudy"] #stageCanvas{filter:saturate(.38) brightness(.80) contrast(.90)}
+    body[data-scene="cloudy"] header,body[data-scene="cloudy"] .panel{filter:saturate(.72)}
+
+    /* JS 底图未就绪时的真实静态底图兜底，JS 成功后自动隐藏 */
+    #mapFallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+    .map-shell{position:relative}
+    #map{position:relative;z-index:2}
+    #map:empty{z-index:0}
+
+/* 入口偏好与场景一一对应。桌面留出中央画面，窄屏把每项压成两行。 */
+#worldPicker {
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:grid;
+  justify-items:center;
+  padding:clamp(22px,5vh,50px) 16px max(26px,env(safe-area-inset-bottom));
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:linear-gradient(180deg,rgba(5,11,20,.54) 0%,rgba(5,11,20,.16) 20%,transparent 30%,transparent 62%,rgba(5,9,16,.56) 100%);
+}
+body:has(#worldPicker:not([hidden])) #cineVignette { opacity:.26 }
+#worldPicker[hidden], #stageControls[hidden] { display:none }
+.picker-card {
+  width:100%;
+  max-width:min(1080px,92vw);
+  display:flex;
+  flex-direction:column;
+  text-align:center;
+  gap:12px;
+  color:#fff9ec;
+}
+.picker-intro { text-shadow:0 2px 14px rgba(0,0,0,.92),0 1px 4px rgba(0,0,0,.95) }
+.picker-intro h2 {
+  font:700 clamp(32px,3.2vw,46px)/1.25 "Songti SC","STSong","Noto Serif CJK SC",serif;
+  letter-spacing:.11em;
+  margin:0 0 10px;
+}
+.picker-intro p { margin:0; line-height:1.6; font-size:18px; font-weight:600 }
+.picker-intro .picker-limit { color:#f6e6d0; font-size:14px; font-weight:500; margin-top:4px }
+.picker-drag-hint {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:auto auto 2px;
+  padding:6px 14px;
+  font-size:13px;
+  border-radius:20px;
+  color:#ffedd3;
+  background:#060b13b8;
+}
+.picker-drag-hint::before { content:"⟳"; font:18px/1 sans-serif }
+.picker-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+.choice-aurora    { --tone:#8ff9db; --shade:#123d44 }
+.choice-ship      { --tone:#ffd5a1; --shade:#583123 }
+.choice-landscape { --tone:#bbeaaf; --shade:#184138 }
+.choice-tower     { --tone:#a9d1ff; --shade:#203a62 }
+button.world-choice {
+  display:grid;
+  grid-template-columns:1fr;
+  justify-items:start;
+  align-content:end;
+  min-width:0;
+  padding:19px;
+  text-align:left;
+  background:linear-gradient(135deg,var(--shade),#090e18ed);
+  color:#fff;
+  border-radius:18px;
+  border:1px solid #ffffff47;
+  box-shadow:0 5px 25px #0003;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.world-choice svg {
+  width:34px;
+  height:34px;
+  stroke:var(--tone);
+  fill:none;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  margin-bottom:16px;
+}
+.world-choice b { font-size:clamp(18px,1.6vw,22px); line-height:1.4 }
+.world-choice em { color:var(--tone); font-size:13px; font-weight:600; font-style:normal; margin:5px 0 }
+.world-choice span { color:#e6e9ed; font-size:14px; line-height:1.5 }
+button.world-choice[aria-current="true"], button.world-choice:hover:not(:disabled) {
+  border-color:var(--tone);
+  box-shadow:inset 0 0 0 1px var(--tone),0 4px 22px #0003;
+}
+button.world-choice:focus-visible { outline:2px solid var(--tone); outline-offset:3px }
+
+@media (max-width:980px) {
+  .picker-card { max-width:550px }
+  .picker-grid { grid-template-columns:1fr; gap:8px }
+  button.world-choice {
+    grid-template-columns:38px 1fr auto;
+    gap:2px 9px;
+    min-height:66px;
+    padding:9px 14px;
+    align-items:center;
+    align-content:center;
+    border-radius:15px;
+  }
+  .world-choice svg { grid-row:1/3; margin:0; height:29px; width:29px }
+  .world-choice em { margin:0; font-size:13px }
+  .world-choice span { grid-column:2/4 }
+  .picker-intro p { font-size:16px }
+  .picker-intro .picker-limit { font-size:13px }
+  .picker-intro h2 { margin-bottom:5px }
+}
+@media (max-width:640px) {
+  #worldPicker { padding-top:calc(64px + env(safe-area-inset-top)) }
+}
+@media (max-height:625px) {
+  #worldPicker { padding-block:14px }
+  .picker-intro h2 { font-size:24px; margin-bottom:0 }
+  .picker-intro p:not(.picker-limit), .picker-card .picker-drag-hint { display:none }
+  .picker-grid { margin-top:auto }
+  .picker-card { gap:8px }
+  button.world-choice { padding-block:6px; min-height:54px }
+}
+@media (max-height:475px) and (min-width:540px) {
+  .picker-grid { grid-template-columns:repeat(2,1fr) }
+  .picker-card { max-width:750px }
+  .picker-intro h2 { font-size:20px }
+  .picker-intro .picker-limit { font-size:12px }
+}
+
+/* 赏景时不再为不可见的半透明面板合成玻璃效果。 */
+body.scene-peek :is(header, main, footer, #rideHud, #stageHint, #stageControls, #layoutSwitch),
+body:has(#worldPicker:not([hidden])) :is(header, main, footer, #rideHud, #stageControls, #stageHint, #worldSwitch, #scenePeekBtn) {
+  visibility:hidden;
+  transition:none;
+  pointer-events:none;
+}
+body:has(#stageCanvas[data-visual-world])::before { visibility:hidden }
+body.scene-peek #worldSwitch, body.scene-peek #scenePeekBtn {
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  min-height:44px;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  background:#08111dda;
+  border:1px solid #fff6;
+  color:#fff;
+  font-size:14px;
+  padding:9px 16px;
+}
+body.scene-peek #scenePeekBtn { left:16px }
+body.scene-peek #worldSwitch { right:16px }
+body.bg-dragging #worldSwitch, body.bg-dragging #scenePeekBtn { opacity:.35 }
+@media (max-width:1099px) {
+  .status-bar { white-space:normal; line-height:1.45; border-radius:12px }
+  #worldSwitch { font-size:14px }
+  .map-hud-top .layer-toggle, .map-legend { font-size:11.5px }
+  .counter-row { font-size:14px; line-height:1.5 }
+  .counter-row span:last-child { flex-shrink:0 }
+  .preset-btn, #soundBtn { min-height:32px; font-size:11.5px; padding:5px 9px }
+}
+
+/* 细节与地图都能滚动，比较结果再长也不裁掉决策正文。 */
+.panel > * { flex-shrink:0 }
+.panel [hidden] { display:none }
+body:not(.scene-peek) #worldSwitch { background:#08101cf0; color:#fff }
+@media (min-width:1100px) {
+  header .hero-eyebrow { padding-right:105px }
+  .status-bar { white-space:normal; max-width:370px; line-height:1.5 }
+  #stageHint { font-size:12px; color:#fff6e5; font-weight:550 }
+  #scenePeekBtn { left:286px; bottom:20px }
+  #worldSwitch { right:calc(clamp(350px,24vw,440px) + 65px) }
+  #rideHud { bottom:119px }
+  #orbitPad { padding:8px 14px }
+}
+@media (max-width:1099px) {
+  header .title-row { margin-bottom:8px }
+  header button.scene-btn, body[data-layout="mobile"] header button.scene-btn {
+    font-size:14px; min-height:42px; line-height:1.35;
+  }
+  #stageControls, body[data-layout="mobile"] #stageControls {
+    left:12px; bottom:calc(12px + env(safe-area-inset-bottom));
+  }
+  #orbitPad { min-height:44px; display:flex; align-items:center; background:#08101cf0 }
+  #worldSwitch,body[data-layout="mobile"] #worldSwitch { right:12px; bottom:calc(12px + env(safe-area-inset-bottom)) }
+  #scenePeekBtn { left:122px; bottom:calc(12px + env(safe-area-inset-bottom)); padding-inline:14px }
+}
+@media (max-width:480px) {
+  #mapLegend { max-width:calc(100% - 24px) }
+}
+@media (max-width:365px) {
+  #stageControls { display:none }
+  #scenePeekBtn { left:12px }
+}
+@media (max-height:625px) and (max-width:539px) {
+  #worldPicker { padding-top:64px }
+}
+
+/* 等待首批瓦片时保留已加载的静态底图。 */
+.map-shell:not(.map-ready) #map{opacity:0}
+#mapWaiting{
+  position:absolute;inset:8px;display:grid;align-content:center;justify-items:center;gap:12px;
+  border-radius:inherit;pointer-events:none;font-size:14px;color:#e6f8f5;text-align:center;
+  background:linear-gradient(35deg,transparent 44%,#8accc522 45% 53%,transparent 54%),
+    repeating-linear-gradient(116deg,#acddd512 0 2px,transparent 2px 53px),
+    repeating-linear-gradient(26deg,#acddd512 0 2px,transparent 2px 65px),
+    radial-gradient(ellipse at center,#245456,#193349);
+}
+#mapWaiting svg{color:#9befe0}
+.map-ready #mapWaiting,.map-shell:has(#mapFallback:not([hidden])) #mapWaiting{display:none}
+#mapFallback{pointer-events:none}
+@media(max-width:480px){
+  .map-hud-top{left:10px;right:10px;top:10px;flex-wrap:wrap;overflow:visible;gap:5px}
+  #mapLegend{left:10px;right:10px;bottom:10px;max-width:calc(100% - 20px);flex-wrap:wrap;white-space:normal;overflow:visible;line-height:1.4;gap:4px 9px;-webkit-mask-image:none;mask-image:none}
+  #mapStatusText{flex-basis:100%}
+  #worldSwitch{max-width:calc(100vw - 204px);letter-spacing:normal;padding-inline:10px}
+}
+@media(max-width:820px){
+  .quick-row,.landmark-row,#quickLandmarks{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 34px),transparent 100%)}
+  #map{height:clamp(400px,54dvh,560px);min-height:400px}
+}
+
+/* ===== 第3轮：390触控目标>=44px、五天气完整文案、决策卡展开不遮赏景/切换、安全区、横屏不溢出 ===== */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+#layoutSwitch {
+  top: calc(14px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  min-height: 44px;
+  min-width: 44px;
+}
+#worldSwitch, #scenePeekBtn {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#worldSwitch[hidden], #scenePeekBtn[hidden], #stageControls[hidden] { display: none }
+.qr-card { min-width: 0 }
+.qr-canvas { max-width: 100%; height: auto; aspect-ratio: 1 }
+
+/* 选景弹窗：四边安全区完整避让，横屏/矮屏不裁切也不压右上切换按钮 */
+#worldPicker {
+  padding: max(clamp(22px, 5vh, 50px), calc(16px + var(--safe-top)))
+           max(16px, calc(12px + var(--safe-right)))
+           max(26px, calc(16px + var(--safe-bottom)))
+           max(16px, calc(12px + var(--safe-left)));
+}
+@media (max-width:640px) {
+  #worldPicker { padding-top: calc(64px + var(--safe-top)) }
+}
+@media (max-height:625px) {
+  #worldPicker {
+    padding: calc(12px + var(--safe-top))
+             max(16px, calc(12px + var(--safe-right)))
+             calc(12px + var(--safe-bottom))
+             max(16px, calc(12px + var(--safe-left)));
+  }
+}
+@media (max-height:625px) and (max-width:539px) {
+  #worldPicker { padding-top: calc(64px + var(--safe-top)) }
+}
+@media (max-height:475px) and (min-width:540px) {
+  #worldPicker {
+    padding-top: calc(10px + var(--safe-top));
+    padding-bottom: calc(10px + var(--safe-bottom));
+  }
+  .picker-card { max-width: min(750px, 100%); gap: 6px }
+  .picker-intro { padding-inline: 112px }
+  button.world-choice {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    min-height: 48px;
+    padding: 6px 10px;
+  }
+  .world-choice svg { width: 26px; height: 26px }
+  .world-choice b { font-size: 16px; line-height: 1.25 }
+  .world-choice em { font-size: 12px }
+  .world-choice span { font-size: 12.5px; line-height: 1.3 }
+}
+
+@media (max-width:1099px) {
+  body { padding-bottom: var(--safe-bottom) }
+  header {
+    width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+    margin: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+    padding: 12px 12px 10px;
+  }
+  header .title-row {
+    min-height: 44px;
+    align-items: center;
+    padding-right: 108px;
+  }
+  header input {
+    min-height: 44px;
+    min-width: 0;
+    padding: 10px 14px;
+  }
+  #probeBtn {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* 天气五按钮：完整显示全部文案，触控高度>=44px */
+  header button.scene-btn,
+  body[data-layout="mobile"] header button.scene-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: max(88px, calc(20% - 6px));
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 13.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  header button.scene-btn span { display: inline }
+  /* 快捷地标与天气声按钮 >=44px 触控热区 */
+  header .toolbar:nth-child(5) #soundBtn,
+  header .toolbar:nth-child(5) .preset-btn,
+  button.preset-btn,
+  #soundBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  main {
+    padding: 12px calc(12px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    gap: 14px;
+  }
+  .map-hud-top .layer-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  footer {
+    margin: 0 calc(12px + var(--safe-right)) calc(76px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+  /* 决策卡内所有可交互目标 >=44px */
+  #panelToggle {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #spatialPollBtn,
+  #focusCornerBtn,
+  .corner-card button,
+  .spatial-box button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qr-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #7DD3FC;
+  }
+  details.ledger summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    padding: 6px 2px;
+  }
+  details.ledger summary::-webkit-details-marker { display: none }
+  details.ledger summary::before {
+    content: "▸";
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform .15s ease;
+  }
+  details.ledger[open] summary::before { transform: rotate(90deg) }
+  #entriesBody tr td { padding-block: 12px }
+  #entriesBody tr:focus-visible { outline: 2px solid #a8dcff; outline-offset: -2px }
+  .map-shell { scroll-margin-top: calc(12px + var(--safe-top)) }
+
+  /* 底部控制条（拖动视角 / 赏景 / 切换场景）：安全区避让、互不重叠、层级高于正文 */
+  #stageControls, body[data-layout="mobile"] #stageControls {
+    left: calc(10px + var(--safe-left));
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 44;
+  }
+  #orbitPad {
+    min-height: 44px;
+    min-width: 44px;
+    max-width: 96px;
+    padding: 8px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    background: #08101cf0;
+  }
+  #orbitPad b { font-size: 12px; line-height: 1.2 }
+  #scenePeekBtn, body[data-layout="mobile"] #scenePeekBtn {
+    left: calc(112px + var(--safe-left));
+    right: auto;
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 75;
+    min-height: 44px;
+    min-width: 54px;
+    padding: 8px 11px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  body:has(#stageControls[hidden]) #scenePeekBtn {
+    left: calc(12px + var(--safe-left));
+  }
+  #worldSwitch, body[data-layout="mobile"] #worldSwitch {
+    right: calc(10px + var(--safe-right));
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 45;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    max-width: calc(100vw - 184px - var(--safe-left) - var(--safe-right));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body:has(#stageControls[hidden]) #worldSwitch {
+    max-width: calc(100vw - 104px - var(--safe-left) - var(--safe-right));
+  }
+  body.scene-peek #scenePeekBtn {
+    left: calc(16px + var(--safe-left));
+    bottom: calc(16px + var(--safe-bottom));
+  }
+  body.scene-peek #worldSwitch {
+    right: calc(16px + var(--safe-right));
+    bottom: calc(16px + var(--safe-bottom));
+    max-width: calc(100vw - 124px - var(--safe-left) - var(--safe-right));
+  }
+
+  /* 决策卡展开：单层整页顺滑滚动，取消嵌套小盒裁剪，彻底避免双滚动条与底部按钮压字 */
+  .panel { scroll-margin-top: calc(68px + var(--safe-top)) }
+  body:not(.panel-peek) .panel {
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 22px;
+  }
+}
+
+@media (max-width:520px) {
+  /* 窄屏（含390px）：天气五按钮 3+2 排布，完整展示“晴天白天/阴天多云/深夜夜宵/雨天赶时间/雪天慢行”不截断 */
+  header button.scene-btn,
+  body[data-layout="mobile"] header button.scene-btn {
+    flex: 1 1 calc(33.333% - 6px);
+    min-width: 82px;
+    padding: 8px 6px;
+  }
+  #worldSwitch {
+    max-width: calc(100vw - 184px - var(--safe-left) - var(--safe-right));
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width:365px) {
+  #stageControls { display: none }
+  #scenePeekBtn { left: calc(12px + var(--safe-left)) }
+  #worldSwitch { max-width: calc(100vw - 104px - var(--safe-left) - var(--safe-right)) }
+}
+
+/* 横屏手机（如 844x390 / 667x375 / 640x360）：地图与决策卡按视口高度自适应，绝不溢出视口或横溢 */
+@media (max-width:1099px) and (orientation:landscape) {
+  #layoutSwitch {
+    top: calc(8px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+  }
+  header {
+    margin-top: calc(8px + var(--safe-top));
+    padding: 8px 12px;
+  }
+  header .title-row {
+    min-height: 44px;
+    margin-bottom: 6px;
+  }
+  h1 { font-size: 22px }
+  #map {
+    height: clamp(190px, calc(100dvh - 132px - var(--safe-top) - var(--safe-bottom)), 290px);
+    min-height: 190px;
+  }
+  .panel { scroll-margin-top: calc(58px + var(--safe-top)) }
+  body:not(.panel-peek) .panel {
+    max-height: calc(100dvh - 122px - var(--safe-top) - var(--safe-bottom));
+  }
+  .qr-canvas {
+    width: min(180px, 100%);
+    height: auto;
+  }
+  #stageControls, body[data-layout="mobile"] #stageControls {
+    bottom: calc(8px + var(--safe-bottom));
+  }
+  #scenePeekBtn, body[data-layout="mobile"] #scenePeekBtn {
+    bottom: calc(8px + var(--safe-bottom));
+  }
+  #worldSwitch, body[data-layout="mobile"] #worldSwitch {
+    bottom: calc(8px + var(--safe-bottom));
+  }
+  footer {
+    margin-bottom: calc(68px + var(--safe-bottom));
+  }
+}
+
+/* 桌面端强制手机版保持一致的完整文案、>=44px热区与底部控制条布局 */
+body[data-layout="mobile"] header {
+  margin-top: calc(10px + var(--safe-top));
+  width: min(560px, calc(100% - 24px - var(--safe-left) - var(--safe-right)));
+}
+body[data-layout="mobile"] header button.scene-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 6px;
+}
+body[data-layout="mobile"] header button.scene-btn span { display: inline }
+body[data-layout="mobile"] #stageControls {
+  left: calc(10px + var(--safe-left));
+  bottom: calc(12px + var(--safe-bottom));
+}
+body[data-layout="mobile"] #scenePeekBtn {
+  left: calc(120px + var(--safe-left));
+  bottom: calc(12px + var(--safe-bottom));
+}
+body[data-layout="mobile"]:has(#stageControls[hidden]) #scenePeekBtn {
+  left: calc(12px + var(--safe-left));
+}
+body[data-layout="mobile"] #worldSwitch {
+  right: calc(10px + var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+}
+
+/* ===== 地图按键一直固定显示（2026-12-24）=====
+   五个图层键与图例钉在地图框内最高层：地图加载中、静态底图、实时瓦片、
+   切换场景、页面滚动时都不消失、不被瓦片/等待层盖住、不横向裁切。 */
+.map-shell{isolation:isolate}
+.map-hud-top{
+  position:absolute!important;top:14px!important;left:14px!important;right:14px!important;
+  z-index:60!important;display:flex!important;flex-wrap:wrap!important;overflow:visible!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+}
+.map-hud-top .layer-toggle{
+  flex:0 0 auto!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  background:rgba(6,11,17,.94)!important;color:#ffffff!important;border:1px solid rgba(255,220,170,.55)!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.45);
+}
+.map-hud-top .layer-toggle.on{color:#ffd9a0!important;border-color:#f59e0b!important}
+.map-legend{
+  position:absolute!important;z-index:60!important;opacity:1!important;visibility:visible!important;
+  background:rgba(5,9,14,.94)!important;color:#ffffff!important;pointer-events:none;
+}
+#mapWaiting{z-index:3}
+#mapFallback{z-index:1}
+#map{z-index:2}
+@media(min-width:981px){
+  /* 桌面滚动看决策卡时地图连同五键一起吸顶固定，不滚出视口 */
+  main .map-shell{position:sticky;top:12px;z-index:30}
+}
+@media(max-width:640px){
+  .map-hud-top{top:10px!important;left:10px!important;right:10px!important;gap:5px}
+  .map-hud-top .layer-toggle{min-height:36px;padding:6px 10px;font-size:11.5px}
+}
+
+/* ===== 地图框高度/布局恢复（2026-12-24）=====
+   地图只待在自己的框里：不再 sticky 吸顶盖住顶栏/决策卡，
+   高度封顶不再吃满下半屏；五键与图例仍钉在框内最高层固定显示；
+   选景遮罩打开时地图与五键不穿透到三维背景上。 */
+main .map-shell{position:relative!important;top:auto!important;z-index:1;overflow:hidden!important;isolation:isolate}
+#map{position:relative;z-index:2;width:100%;overflow:hidden!important;isolation:isolate}
+#map>*{max-width:100%!important;max-height:100%!important}
+#mapFallback{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;pointer-events:none}
+header,main,footer{position:relative;z-index:2}
+body:has(#worldPicker:not([hidden])) :is(.map-hud-top,.map-legend,#map,#mapFallback,#mapWaiting){
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+@media(min-width:1100px){
+  main .map-shell,main .panel{height:clamp(440px,calc(100dvh - 360px),620px);min-height:0}
+  #map{height:100%;min-height:0}
+}
+@media(min-width:981px) and (max-width:1099px){
+  #map{height:clamp(380px,52dvh,520px);min-height:380px}
+}
+@media(max-width:980px){
+  main .map-shell{height:auto;min-height:0}
+  #map{height:clamp(320px,46dvh,480px);min-height:320px}
+}
+body[data-layout="mobile"] main .map-shell{height:auto;min-height:0}
+body[data-layout="mobile"] #map{height:clamp(320px,46dvh,480px);min-height:320px}
+@media(max-width:1099px) and (orientation:landscape){
+  #map,body[data-layout="mobile"] #map{
+    height:clamp(190px,calc(100dvh - 132px - var(--safe-top) - var(--safe-bottom)),290px);
+    min-height:190px;
+  }
+}
+
+/* ===== 地图可收起（2026-12-24）=====
+   默认展开、五键与图例钉在地图框内最高层固定显示（见上节）；
+   点「收起地图」后顶栏/决策卡/页脚与地图一并藏起，
+   只留「展开地图」键固定右下，三维场景全屏；展开恢复原布局。 */
+.map-hud-top .map-collapse-btn{
+  margin-left:auto!important;
+  background:rgba(245,158,11,.94)!important;color:#1a1206!important;
+  border-color:#ffd9a0!important;font-weight:800!important;
+}
+body.map-collapsed footer,body.map-collapsed .panel{display:none!important}
+body.map-collapsed main{padding:0!important;margin:0!important;max-width:none!important}
+body.map-collapsed main .map-shell{
+  height:0!important;min-height:0!important;padding:0!important;
+  border-color:transparent!important;background:transparent!important;
+  box-shadow:none!important;outline:none!important;overflow:visible!important;
+  transform:none!important;will-change:auto!important;
+  backdrop-filter:none!important;filter:none!important;transform-style:flat!important;
+}
+body.map-collapsed main .map-shell::before,body.map-collapsed main .map-shell::after{display:none!important}
+body.map-collapsed :is(#map,#mapFallback,#mapWaiting,.map-legend){display:none!important}
+body.map-collapsed .map-hud-top{
+  position:fixed!important;top:auto!important;left:auto!important;
+  right:calc(14px + var(--safe-right,0px))!important;
+  bottom:calc(76px + var(--safe-bottom,0px))!important;
+  z-index:85!important;flex-wrap:nowrap!important;
+}
+body.map-collapsed .map-hud-top .layer-toggle:not(.map-collapse-btn){display:none!important}
+body.map-collapsed .map-collapse-btn{min-height:44px!important;padding:10px 16px!important;font-size:13px!important}
+body:has(#worldPicker:not([hidden])) .map-hud-top{
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+@media(max-width:640px){
+  body.map-collapsed .map-hud-top{right:calc(10px + var(--safe-right,0px))!important;bottom:calc(72px + var(--safe-bottom,0px))!important}
+}
+
+/* 搜索入口常驻：收起地图只收地图，搜索/快捷地标/探店不消失 */
+body.map-collapsed header{display:block!important;position:fixed!important;top:calc(8px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important;width:auto!important;margin:0!important;padding:10px!important;z-index:84!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+body.map-collapsed header :is(.hero-eyebrow,.title-row,.subtitle,.telemetry-strip,.status-bar){display:none!important}
+body.map-collapsed header .toolbar{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+body.map-collapsed header .scene-btn,body.map-collapsed header .toolbar-break{display:none!important}
+header .toolbar:has(#kw){position:sticky;top:8px;z-index:70}
+
+/* ===== 手机版地图首屏可见 + 天气特效可见（2026-12-24）=====
+   真机问题：顶栏 464px 把地图推到首屏外只剩底部一条；天气后景画布
+   z-index:1 躺在顶栏/地图面板（z-index:2，不透明）之下，近景又被
+   opacity:.45 × frontAlpha .42 双重压淡，晴雨雪全看不见。
+   修法：手机顶栏压缩（副标题/遥测收起、快捷地标单行横滑、五天气一行），
+   地图顶边进首屏；天气双画布抬到面板之上（后景 28 / 近景 30，
+   pointer-events:none 不拦点击），手机不透明度后景 .55 / 近景 .9。 */
+#weatherBackCanvas{z-index:28;opacity:.55}
+#weatherCanvas{z-index:30;opacity:.85}
+body.scene-peek #weatherBackCanvas,body.scene-peek #weatherCanvas{opacity:1}
+@media (max-width:1099px){
+  #weatherBackCanvas{opacity:.55}
+  #weatherCanvas{opacity:.9}
+  body[data-scene="night"] #weatherCanvas{opacity:.95}
+  body.scene-peek #weatherCanvas,body.scene-peek #weatherBackCanvas{opacity:1}
+  header{padding:10px 12px 8px;margin-top:calc(8px + var(--safe-top))}
+  header .hero-eyebrow,header .subtitle,header .telemetry-strip{display:none}
+  header .title-row{min-height:36px;margin-bottom:6px}
+  h1{font-size:26px;line-height:1.15}
+  header .toolbar{gap:6px;margin-bottom:6px}
+  header input{min-height:42px;padding:8px 12px}
+  #probeBtn{min-height:42px}
+  header button.scene-btn,body[data-layout="mobile"] header button.scene-btn{
+    flex:1 1 0;min-width:0;min-height:40px;padding:6px 1px;font-size:12px;white-space:nowrap}
+  header .toolbar:nth-child(5){flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  header .toolbar:nth-child(5)::-webkit-scrollbar{display:none}
+  header .toolbar:nth-child(5) .preset-btn,header .toolbar:nth-child(5) #soundBtn{
+    flex:0 0 auto;min-height:36px;padding:6px 10px}
+  .status-bar{padding:6px 10px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  main{padding-top:8px;gap:10px}
+  #map{height:clamp(340px,48dvh,500px);min-height:340px}
+}
+@media (max-width:1099px) and (orientation:landscape){
+  #map,body[data-layout="mobile"] #map{
+    height:clamp(190px,calc(100dvh - 132px - var(--safe-top) - var(--safe-bottom)),290px);min-height:190px}
+}
+
+/* 五键强状态（2026-12-24）：开=琥珀实底，关=暗淡描边，一眼可辨 */
+.map-hud-top .layer-toggle{transition:background .15s,color .15s,opacity .15s,transform .1s}
+.map-hud-top .layer-toggle:active{transform:scale(.96)}
+.map-hud-top .layer-toggle.on{background:#f59e0b!important;color:#1a1206!important;border-color:#ffd9a0!important;opacity:1!important}
+.map-hud-top .layer-toggle:not(.on):not(.map-collapse-btn){background:rgba(6,11,17,.72)!important;color:rgba(255,255,255,.55)!important;opacity:.75}
+
+body.scene-peek header,body.scene-peek main,body.scene-peek footer,body.scene-peek #layoutSwitch{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* ===== 2026-12-24 手机收起文字墙/地图错乱根治 =====
+   收起=只留小胶囊，展开=实底卡片；顶栏分行不重叠；
+   图层键与图例移出地图框上下排布，不再压标注；标注强制横排。 */
+.amap-pin{white-space:nowrap!important;width:max-content;max-width:190px;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb}
+.amap-marker-content{width:max-content!important}
+@media (max-width:1099px){
+  header .toolbar:has(#kw){position:static}
+  header .toolbar{display:flex;flex-wrap:wrap;gap:6px}
+  header .kw-wrap{flex:1 1 100%;min-width:0}
+  header #city{flex:1 1 0;min-width:0}
+  header #probeBtn{flex:2 1 0;min-width:0;white-space:nowrap}
+  header .toolbar-break{display:block;flex-basis:100%;height:0;margin:0}
+  header button.scene-btn{flex:1 1 calc(20% - 6px);min-width:0;white-space:nowrap}
+  header .toolbar:nth-child(5){flex-wrap:wrap;overflow:visible;overflow-x:visible}
+  header .toolbar:nth-child(5) #bgmCtl{flex:1 1 55%}
+  header .toolbar:nth-child(5) #soundBtn{flex:1 1 35%;white-space:nowrap}
+  header .toolbar:nth-child(5) .preset-btn{flex:1 1 calc(25% - 6px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .toolbar.scenario-row{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:5px;padding-bottom:2px}
+  header .toolbar.scenario-row::-webkit-scrollbar{display:none}
+  header .toolbar.scenario-row>span{flex:0 0 auto;white-space:nowrap;align-self:center}
+  header .toolbar.scenario-row .scenario-btn{flex:0 0 auto!important;min-height:32px;padding:5px 10px!important;font-size:11px!important;white-space:nowrap}
+  .map-shell{display:flex;flex-direction:column;gap:6px}
+  .map-hud-top{position:static;order:0;display:flex;flex-wrap:wrap;gap:5px}
+  .map-hud-top .layer-toggle{flex:1 1 calc(33.333% - 6px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .map-hud-top .map-collapse-btn{margin-left:0}
+  #map{order:1}
+  #mapWaiting{order:1}
+  .map-legend{position:static;order:2}
+  body.map-collapsed .map-hud-top{position:fixed!important}
+  body.panel-peek .panel{max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none;background:none;border:none;box-shadow:none;padding:0}
+  body.panel-peek .panel>*:not(#panelToggle){display:none!important}
+  #panelToggle{background:linear-gradient(180deg,rgba(28,34,46,.94),rgba(10,13,20,.94))}
+  body:not(.panel-peek) .panel{background:linear-gradient(165deg,rgba(9,14,22,.96),rgba(6,10,16,.95));border:1px solid rgba(255,255,255,.30);border-radius:24px}
+  body:not(.panel-peek) .panel .decision-box,body:not(.panel-peek) .panel .flip-box,
+  body:not(.panel-peek) .panel .lens-box,body:not(.panel-peek) .panel .spatial-box,
+  body:not(.panel-peek) .panel .counter-box,body:not(.panel-peek) .panel .corner-card,
+  body:not(.panel-peek) .panel details.ledger{background:rgba(12,18,28,.94)}
+}
+body[data-layout="mobile"] header .toolbar:has(#kw){position:static}
+body[data-layout="mobile"].panel-peek .panel{max-height:none;overflow:visible;background:none;border:none;box-shadow:none;padding:0}
+body[data-layout="mobile"].panel-peek .panel>*:not(#panelToggle){display:none!important}
+body[data-layout="mobile"]:not(.panel-peek) .panel{background:linear-gradient(165deg,rgba(9,14,22,.96),rgba(6,10,16,.95))}
+@media (max-width:1099px){#mapWaiting{top:104px;bottom:52px;left:8px;right:8px;border-radius:18px}#mapFallback{top:104px;bottom:52px;left:8px;right:8px;width:calc(100% - 16px);height:auto;border-radius:18px}}
+@media (max-width:1099px){header .toolbar:nth-child(5) .preset-btn{font-size:11px;padding:5px 2px}}
+
+/* ===== 决策引擎可见层：地图 HUD + 净效用排行条（全端卡片化防挤压错乱） ===== */
+.engine-hud{position:absolute;left:20px;bottom:88px;z-index:39;pointer-events:none;scroll-margin-top:76px;width:min(540px,calc(100% - 40px));
+  background:rgba(5,10,14,.94);border:1px solid rgba(52,211,153,.45);border-radius:18px;
+  padding:11px 13px;color:#f5ead6;box-shadow:0 14px 36px rgba(0,0,0,.5);pointer-events:auto;box-sizing:border-box}
+.engine-hud[hidden]{display:none!important}
+.engine-hud-title{font-size:12px;font-weight:800;letter-spacing:.04em;color:#86efac;margin:0 0 6px}
+.engine-hud-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.engine-capsule{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid;max-width:100%;overflow-wrap:anywhere}
+.engine-capsule.level-1{color:#a7f3d0;border-color:rgba(52,211,153,.7);background:rgba(6,40,28,.9)}
+.engine-capsule.level-2{color:#fcd34d;border-color:rgba(252,211,77,.7);background:rgba(40,30,4,.9)}
+.engine-capsule.level-3{color:#fca5a5;border-color:rgba(252,165,165,.7);background:rgba(40,8,8,.9)}
+.engine-best{font-size:12.5px;font-weight:800;color:#ffe2b0;line-height:1.45;overflow-wrap:anywhere}
+.engine-rank,.econ-rank{display:flex;flex-direction:column;gap:8px}
+.econ-rank{margin:6px 0 12px}
+/* 三行规整卡片：标题行 / 全宽进度条 / 自适应换行指标行 —— 彻底根治手机端单字竖排挤压与右缘裁切 */
+.rank-row{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "track" "val";gap:5px;
+  padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
+  font-size:12px;box-sizing:border-box;min-width:0}
+.rank-row.best{background:rgba(16,64,46,.32);border-color:rgba(52,211,153,.38)}
+.rank-name{grid-area:name;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;
+  min-width:0;writing-mode:horizontal-tb;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.38}
+.rank-title{font-weight:750;font-size:13px;color:#fff7ea;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.rank-row.best .rank-title{color:#86efac}
+.rank-tags{display:inline-flex;flex-wrap:wrap;gap:4px;flex:0 0 auto}
+.rank-tag{font-size:10.5px;font-weight:750;padding:1px 7px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.rank-tag.best{background:rgba(52,211,153,.20);color:#86efac;border:1px solid rgba(52,211,153,.52)}
+.rank-tag.pareto{background:rgba(250,204,21,.16);color:#fde68a;border:1px solid rgba(250,204,21,.42)}
+.rank-track{grid-area:track;height:8px;width:100%;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.rank-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#f5b544)}
+.rank-fill.neg{background:linear-gradient(90deg,#38bdf8,#f59e0b)}
+.rank-val{grid-area:val;font-variant-numeric:tabular-nums;color:#dfd4c2;font-size:11.5px;line-height:1.48;
+  white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0}
+.engine-layers{margin-top:7px;font-size:11.5px;line-height:1.5;color:#a7f3d0;overflow-wrap:anywhere}
+.engine-excluded{margin-top:4px;font-size:11.5px;line-height:1.5;color:#d1d5db;overflow-wrap:anywhere}
+@media (max-width:1099px){
+  .engine-hud{position:static!important;order:2;width:auto;margin:0;padding:10px 11px}
+  .map-legend{position:static!important;order:3}
+  .rank-row{padding:7px 9px;gap:4px}
+  .rank-title{font-size:12.5px}
+  .rank-val{font-size:11px}
+}
+
+/* ===== 机核修复 2026-12-24：截断/重叠/文字墙 ===== */
+.status-bar{white-space:normal!important;overflow:visible;text-overflow:clip;line-height:1.45}
+@media (max-width:1099px){
+  header .toolbar:nth-child(5) .preset-btn{font-size:10px;padding:5px 1px;text-align:center;letter-spacing:-.2px}
+  #layoutSwitch{position:absolute}
+}
+@media (min-width:1100px){
+  .engine-hud{width:min(440px,calc(100% - 24px));left:12px;top:64px;bottom:auto;max-height:58%;overflow-y:auto;pointer-events:auto}
+}
+.map-legend{box-sizing:border-box;max-width:100%;overflow:hidden}
+#weatherCanvas{opacity:.5}
+body[data-scene="night"] #weatherCanvas{opacity:.65}
+body.scene-peek #weatherCanvas{opacity:1}
+#worldPicker{background:radial-gradient(120% 90% at 50% 0%,rgba(38,52,84,.55),rgba(5,8,16,.25) 55%,rgba(3,5,10,.55));
+  animation:pickerFadeIn .22s cubic-bezier(.22,1,.36,1)}
+@keyframes pickerFadeIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}
+button.world-choice{transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .18s ease,box-shadow .18s ease}
+button.world-choice:active{transform:scale(.972)}
+
+/* ===== 四场景丝滑切换 GPU 柔幕转场（仅做合成层 opacity，零重排零黑屏） ===== */
+#stageVeil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;will-change:opacity;
+  background:radial-gradient(110% 95% at 50% 45%,rgba(14,22,36,.42),rgba(5,9,16,.84));
+  transition:opacity .36s cubic-bezier(.22,1,.36,1)}
+body[data-world="landscape"] #stageVeil{background:radial-gradient(110% 95% at 50% 45%,rgba(44,86,78,.36),rgba(14,32,34,.78))}
+body[data-world="aurora"] #stageVeil{background:radial-gradient(110% 95% at 50% 45%,rgba(16,66,74,.40),rgba(4,16,28,.82))}
+body[data-world="spaceship"] #stageVeil{background:radial-gradient(110% 95% at 50% 45%,rgba(46,24,14,.38),rgba(8,10,20,.84))}
+body[data-world="tower"] #stageVeil{background:radial-gradient(110% 95% at 50% 45%,rgba(36,42,84,.40),rgba(10,12,30,.84))}
+body.world-switching #stageVeil{opacity:.58;transition:opacity .12s ease-out}
+@media (prefers-reduced-motion:reduce){#stageVeil,#worldPicker,button.world-choice{transition:none;animation:none}}
+
+/* ===== 移动端底部安全滚动留白 & Netlify 徽章避让 ===== */
+@media (max-width:1099px){
+  footer{margin-bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+html.netlify-badge #worldSwitch{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+html.netlify-badge .picker-card{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+html.netlify-badge body.map-collapsed .map-hud-top{bottom:calc(144px + env(safe-area-inset-bottom))!important}
+html.netlify-badge #rideHud{bottom:calc(144px + env(safe-area-inset-bottom))!important}
+html.netlify-badge main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+html.netlify-badge footer{margin-bottom:calc(168px + env(safe-area-inset-bottom))!important}
+@media (max-width:1099px){
+  html.netlify-badge #stageControls,
+  html.netlify-badge body[data-layout="mobile"] #stageControls{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  html.netlify-badge #scenePeekBtn{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  html.netlify-badge #stageHint{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  html.netlify-badge body.map-collapsed .map-hud-top{bottom:calc(140px + env(safe-area-inset-bottom))!important}
+}
+
+/* 决策引擎卡阅读优先：显示时隐藏左下视角方位卡，避免遮挡文字（2026-12-25） */
+.engine-hud{z-index:39}
+body:has(#engineHud:not([hidden])) #rideHud .hud-block:first-child{visibility:hidden}
+
+#bgmCtl{flex:none;display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 9px;border-radius:25px;background:#0d1726eb;border:1px solid #e9f5ff3b;color:#fff;box-shadow:0 4px 16px #06142630;white-space:nowrap;font:600 13px system-ui;pointer-events:auto}
+    #bgmBtn{min-height:40px;padding:0 4px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;line-height:1}
+    #bgmVol{width:82px;margin:0;padding:0;min-width:0;height:38px;cursor:pointer;accent-color:#f5be70;touch-action:pan-y}
+    #bgmCtl :is(#bgmVol,#bgmBtn){border:0!important;background-color:transparent!important;box-shadow:none!important}
+    #bgmCtl :is(#bgmVol,#bgmBtn):focus-visible{outline:2px solid #ffd893;outline-offset:1px}
+    #bgmLevel{min-width:3.1em;text-align:right;font-size:11px;letter-spacing:0;color:#f6dfbe;font-variant-numeric:tabular-nums}
+    .picker-card>#bgmCtl{display:flex;width:fit-content;margin:12px auto 0}
+    body.scene-peek>#bgmCtl{position:fixed;z-index:76;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);transition:opacity .25s}
+    body.scene-peek.bg-dragging>#bgmCtl{opacity:.3}
+    @media(max-width:800px){#bgmBtn,#bgmVol{min-height:44px}#bgmVol{width:72px}}
+
+#walkBudget { background:linear-gradient(125deg,#102e35,#0a1c27); color:#efffff;
+  padding:14px 16px; border-radius:16px; border:1px solid #63cfbe66; font-size:13px; line-height:1.58; }
+#walkBudget h3 { color:#f0fffb; font-size:15px; margin:0 0 10px; }
+#walkBudget .walk-limits {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#walkBudget .walk-custom {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:8px;
+  padding:6px 8px;border-radius:12px;background:rgba(6,22,30,.72);border:1px solid rgba(99,207,190,.30)}
+#walkBudget .walk-custom.custom-active {border-color:#86e7cf;background:rgba(16,66,64,.52);box-shadow:0 0 0 1px rgba(134,231,207,.35)}
+#walkBudget .walk-custom-label {font-size:12px;color:#bfe8e4;font-weight:650;white-space:nowrap}
+#walkBudget .walk-custom-wrap {display:flex;align-items:center;gap:5px;min-width:0;padding:0 10px;border-radius:9px;
+  background:rgba(4,12,18,.88);border:1px solid rgba(134,231,207,.34);min-height:40px}
+#walkBudget .walk-custom-wrap:focus-within {border-color:#86e7cf;box-shadow:0 0 0 2px rgba(134,231,207,.24)}
+#walkBudget #walkCustomInput {flex:1 1 auto;min-width:0;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;color:#ffffff;
+  font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;padding:4px 0;min-height:36px;outline:none;appearance:textfield;-moz-appearance:textfield}
+#walkBudget #walkCustomInput::-webkit-outer-spin-button,
+#walkBudget #walkCustomInput::-webkit-inner-spin-button {-webkit-appearance:none;margin:0}
+#walkBudget .walk-custom-unit {font-size:12px;color:#9cd6d2;flex:none}
+#walkBudget .walk-apply {min-height:40px;padding:6px 14px;white-space:nowrap;background:#1f4c55;border-color:#6bc6be;color:#eafffc}
+#walkBudget .walk-custom.custom-active .walk-apply {background:#86e7cf;color:#0a2a29;border-color:#adefda}
+#walkBudget .walk-custom-hint {margin:6px 0 0;font-size:11.5px;color:#ffd28a}
+#walkBudget .walk-profiles {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#walkBudget .walk-profiles button {min-height:34px;font-size:12px;background:#132c35;border-color:#446e74;color:#cbe9eb}
+#walkBudget .walk-profiles button[aria-pressed=true] {background:#f2c97d;color:#1b160b;border-color:#ffe1a4}
+#walkBudget button {cursor:pointer;touch-action:manipulation;min-width:0;min-height:42px;
+  background:#183b43;color:#e2f7f6;border-radius:10px;border:1px solid #558687;font:inherit;font-weight:600;padding:5px}
+#walkBudget button[aria-pressed=true] {background:#86e7cf;color:#0a2a29;border-color:#adefda}
+#walkBudget button:focus-visible {outline:2px solid #ffcd83;outline-offset:1px}
+#walkBudget .walk-focus {width:100%;margin-top:10px}
+.walk-report p {margin:6px 0 0;overflow-wrap:anywhere}
+.walk-head {font-size:15px;color:#ffda9e;font-weight:700}
+.walk-source {color:#8bf6db}
+.walk-frontier {font-size:12.5px;color:#ffd28a;background:rgba(255,180,70,.08);border:1px solid rgba(255,196,104,.24);border-radius:8px;padding:6px 8px}
+.walk-topo {font-size:12px;color:#a7f3d0;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.24);border-radius:8px;padding:6px 8px}
+.walk-note {font-size:12px;color:#b2ccce}
+
+#walkBudget .walk-nav:not([hidden]) {display:flex;align-items:center;justify-content:center;min-height:44px;
+  margin-top:10px;color:#cefff3;border:1px solid #64c5b4;border-radius:10px;font-weight:600;text-decoration:none}
+#walkBudget .walk-nav:focus-visible {outline:2px solid #ffcd83;outline-offset:1px}
+
+#riverViews {display:none}
+body.scene-peek[data-world="landscape"]:has(#worldPicker[hidden]) #riverViews {
+  display:flex;gap:2px;position:fixed;z-index:75;top:calc(64px + env(safe-area-inset-top));
+  left:50%;transform:translateX(-50%);padding:3px;border:1px solid #f2d9ac5c;
+  border-radius:28px;background:#11262aeb;box-shadow:0 4px 18px #071c2636}
+#riverViews button {color:#fff5e2;background:none;border:none;border-radius:22px;padding:0 15px;
+  min-height:40px;font-size:13px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#riverViews button[aria-pressed=true] {color:#132f2b;background:#f1daab;font-weight:700}
+#riverViews button:focus-visible {outline:2px solid white}
+body.bg-dragging #riverViews {opacity:.25}
+@media(max-height:480px){body.scene-peek[data-world="landscape"]:has(#worldPicker[hidden]) #riverViews{top:auto;bottom:6px}}
+
+/* 真机修复2026-12-26:页面可上下滑+排行可见 */
+@media(max-width:1099px){header,footer,.panel,.map-shell{touch-action:pan-y!important}html,body{overflow-y:auto!important}}
+.rank-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+
+/* v46 serious fixes: desktop overflow + giant switch */
+html,body{overflow-x:clip!important;max-width:100%}
+header,main,footer{max-width:min(1460px,100%)!important;box-sizing:border-box}
+main>* ,header>*,.panel,.map-shell{min-width:0!important;max-width:100%!important}
+table{display:block;max-width:100%;overflow-x:auto}
+#layoutSwitch,#worldSwitch{min-height:44px!important;max-height:52px!important;padding:10px 16px!important;font-size:14px!important;max-width:180px!important}
+.rank-row.best{outline:2px solid #f59e0b}
+
+/* ===== 遮挡根治（2026-12-27 机核 390/1280 全页逐项）=====
+   遥测 HUD 卡（轨道速度/舱内）与舞台提示是固定层，正常浏览时必然压住
+   地图图例/排行/顶栏：只在收起地图的沉浸态显示（该态无图例/决策卡/页脚），
+   正常浏览与探店阅读时不出现；手机端本就不显示 HUD，保持不变。 */
+#rideHud{display:none!important}
+body.map-collapsed #rideHud{display:flex!important;bottom:calc(128px + env(safe-area-inset-bottom))!important}
+@media(max-width:1099px){body.map-collapsed #rideHud{display:none!important}}
+#stageHint{display:none!important}
+body.map-collapsed #stageHint{display:block!important;top:auto!important;
+  bottom:calc(84px + env(safe-area-inset-bottom))!important}
+@media(max-width:1099px){body.map-collapsed #stageHint{display:none!important}}
+body.scene-peek #rideHud,body.scene-peek #stageHint{display:none!important}
+/* 右上角版式切换键不再压顶栏：桌面顶栏下移让出按键行 */
+@media(min-width:1100px){
+  header{margin-top:calc(64px + env(safe-area-inset-top))!important}
+  #layoutSwitch{top:calc(12px + env(safe-area-inset-top))!important}
+  body.map-collapsed header{margin-top:0!important}
+}
+/* 底部悬浮栏（拖动视角/赏景/切换场景）不压正文：页脚留白 + 锚点滚动留白，
+   滚到底/跳到图例排行时内容完整露出在悬浮栏上方 */
+html{scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+@media(min-width:1100px){
+  footer{margin-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:1099px){
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
+/* 版式切换键随页滚动不压滚动中的顶栏；收起地图态搜索优先隐藏它；
+   桌面排行卡封顶高度，探店首屏不钻到左下悬浮键底下（卡内滚动看全） */
+#layoutSwitch{position:absolute!important}
+body.map-collapsed #layoutSwitch{display:none!important}
+@media(min-width:1100px){.engine-hud{max-height:min(42%,300px)!important}}

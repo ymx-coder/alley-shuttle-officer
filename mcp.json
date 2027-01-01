@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "xiang-kou-jie-bo": {
+      "command": "node",
+      "args": [
+        "mcp/server.mjs"
+      ],
+      "env": {
+        "AMAP_WEB_KEY": "${AMAP_WEB_KEY}",
+        "QIANYU_API_KEY": "${QIANYU_API_KEY}",
+        "QIANYU_API_URL": "${QIANYU_API_URL}",
+        "QIANYU_MODEL": "${QIANYU_MODEL}"
+      }
+    }
+  }
+}

@@ -1,0 +1,452 @@
+[
+  {
+    "caseId": "S01-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S01-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S01-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S02-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S02-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S02-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S03-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S03-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S03-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S04-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S04-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S04-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S05-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S05-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S05-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S06-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S06-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S06-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S07-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S07-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S07-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S08-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S08-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S08-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S09-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S09-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S09-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S10-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S10-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S10-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S11-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S11-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S11-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S12-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S12-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S12-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S13-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S13-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S13-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S14-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S14-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S14-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S15-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S15-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S15-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S16-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S16-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S16-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S17-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S17-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S17-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S18-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S18-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S18-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S19-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S19-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S19-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S20-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S20-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S20-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S21-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S21-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S21-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S22-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S22-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S22-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S23-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S23-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S23-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S24-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S24-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S24-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S25-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S25-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S25-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S26-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S26-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S26-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S27-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S27-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S27-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S28-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S28-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S28-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S29-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S29-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S29-rain",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S30-day",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S30-night",
+    "rater1": "",
+    "rater2": ""
+  },
+  {
+    "caseId": "S30-rain",
+    "rater1": "",
+    "rater2": ""
+  }
+]
