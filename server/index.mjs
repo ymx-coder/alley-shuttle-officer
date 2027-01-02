@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { probeShop, ProbeError, createAmapClient } from './probe.mjs';
 import { envInt } from './env.mjs';
+import { createWindowBuckets } from './window-buckets.mjs';
 import { runQianyuDecision } from './qianyu.mjs';
 import { decide, validateDecision, buildDualNavigationUris, VALID_SCENES, VALID_WORLDS, normalizeWorld, counterfactualMatrix } from '../src/core.js';
 import { getQianyuTask } from './qianyu-spatial.mjs';
@@ -108,7 +109,8 @@ const MIME_TYPES = {
 
 // 静态白名单/黑名单见 ./security.mjs（/docs/ 申报材料不公开）
 
-const ipBuckets = new Map();
+const ipBuckets = createWindowBuckets({ windowMs: RATE_WINDOW_MS,
+  maxBuckets: envInt('RATE_BUCKET_LIMIT', 4096, { min: 1, max: 100_000 }) });
 const inFlightProbes = new Map();
 
 const PROBE_RESULT_TTL_MS = envInt('PROBE_RESULT_CACHE_MS', 180_000, { min: 0 });
@@ -190,27 +192,10 @@ function checkRateLimit(req, bucketName, maxPerMin) {
   if (isWhitelisted(req)) return { allowed: true, remaining: maxPerMin, resetSec: 60 };
   const ip = getClientIp(req);
   const key = `${bucketName}:${ip}`;
-  const now = Date.now();
-  let list = ipBuckets.get(key) || [];
-  list = list.filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (list.length >= maxPerMin) {
-    ipBuckets.set(key, list);
-    const resetSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - list[0])) / 1000));
-    return { allowed: false, remaining: 0, resetSec };
-  }
-  list.push(now);
-  ipBuckets.set(key, list);
-  return { allowed: true, remaining: maxPerMin - list.length, resetSec: 60 };
+  return ipBuckets.take(key, maxPerMin);
 }
 
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, list] of ipBuckets.entries()) {
-    const alive = list.filter((ts) => now - ts < RATE_WINDOW_MS);
-    if (alive.length === 0) ipBuckets.delete(k);
-    else ipBuckets.set(k, alive);
-  }
-}, 120_000).unref();
+setInterval(() => ipBuckets.prune(), 120_000).unref();
 
 function getEnvConfig() {
   const amapWebKey = (process.env.AMAP_WEB_KEY || '').trim();
@@ -260,12 +245,14 @@ function buildSecurityHeaders(req, isApi = false) {
   return headers;
 }
 
-function sendJson(req, res, statusCode, payload, extraHeaders = {}) {
+async function sendJson(req, res, statusCode, payload, extraHeaders = {}) {
   if (res.destroyed || res.writableEnded) return;
   const body = JSON.stringify(payload);
   // 探店响应约 30KB JSON，gzip 后约三分之一，弱网下省一段传输时间。
   if (acceptsGzip(req) && body.length > 1024) {
-    const gz = zlib.gzipSync(body, { level: 6 });
+    const gz = await gzipAsync(body, { level: 6 });
+    // The client may disconnect while compression is running.
+    if (res.destroyed || res.writableEnded) return;
     res.writeHead(statusCode, {
       ...buildSecurityHeaders(req, true),
       'Content-Type': 'application/json; charset=utf-8',
@@ -344,7 +331,7 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === 'GET' && pathname === '/api/health') {
     const b = getDailyBudget();
-    sendJson(req, res, 200, {
+    await sendJson(req, res, 200, {
       ok: true,
       service: 'xiang-kou-jie-bo',
       version: '2.1.0',
@@ -367,7 +354,7 @@ async function handleApi(req, res, pathname) {
   }
 
   if (req.method === 'GET' && pathname === '/api/config') {
-    sendJson(req, res, 200, {
+    await sendJson(req, res, 200, {
       amapJsKey: cfg.amapJsKey,
       securityJsCode: cfg.amapSecurityJsCode,
       hasAmapWeb: Boolean(cfg.amapWebKey),
@@ -383,18 +370,18 @@ async function handleApi(req, res, pathname) {
     const lng = Number(q.get('lng')), lat = Number(q.get('lat'));
     const zoom = Math.max(3, Math.min(18, Math.round(Number(q.get('zoom')) || 15)));
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || lng < 73 || lng > 136 || lat < 3 || lat > 54) {
-      sendJson(req, res, 400, { error: { code: 'INVALID_COORD', message: '坐标超出范围' } });
+      await sendJson(req, res, 400, { error: { code: 'INVALID_COORD', message: '坐标超出范围' } });
       return;
     }
     if (!cfg.amapWebKey) {
-      sendJson(req, res, 503, { error: { code: 'AMAP_WEB_KEY_MISSING', message: '地图服务暂未就绪' } });
+      await sendJson(req, res, 503, { error: { code: 'AMAP_WEB_KEY_MISSING', message: '地图服务暂未就绪' } });
       return;
     }
     const cacheKey = `${lng.toFixed(5)},${lat.toFixed(5)},${zoom}`;
     let hit = staticMapCache.get(cacheKey);
     if (!hit || Date.now() - hit.at > 10 * 60 * 1000) {
       const rl = checkRateLimit(req, 'static-map', 30);
-      if (!rl.allowed) { sendJson(req, res, 429, { error: { code: 'RATE_LIMITED', message: '请求过于频繁' } }); return; }
+      if (!rl.allowed) { await sendJson(req, res, 429, { error: { code: 'RATE_LIMITED', message: '请求过于频繁' } }); return; }
       const url = `https://restapi.amap.com/v3/staticmap?location=${lng},${lat}&zoom=${zoom}&size=768*480&markers=mid,0x22c55e,A:${lng},${lat}&key=${encodeURIComponent(cfg.amapWebKey)}`;
       try {
         const upstream = await fetch(url, { signal: AbortSignal.timeout(4000) });
@@ -404,7 +391,7 @@ async function handleApi(req, res, pathname) {
         if (staticMapCache.size > 40) staticMapCache.clear();
         staticMapCache.set(cacheKey, hit);
       } catch (err) {
-        sendJson(req, res, 502, { error: { code: 'STATIC_MAP_FAILED', message: '静态底图拉取失败' } });
+        await sendJson(req, res, 502, { error: { code: 'STATIC_MAP_FAILED', message: '静态底图拉取失败' } });
         return;
       }
     }
@@ -423,9 +410,9 @@ async function handleApi(req, res, pathname) {
     const q = new URL(req.url, 'http://localhost').searchParams;
     const keyword = (q.get('q') || '').trim().slice(0, 60);
     const city = (q.get('city') || '').trim().slice(0, 30);
-    if (!keyword || !cfg.amapWebKey) { sendJson(req, res, 200, { tips: [] }); return; }
+    if (!keyword || !cfg.amapWebKey) { await sendJson(req, res, 200, { tips: [] }); return; }
     const rl = checkRateLimit(req, 'suggest', 60);
-    if (!rl.allowed) { sendJson(req, res, 200, { tips: [] }); return; }
+    if (!rl.allowed) { await sendJson(req, res, 200, { tips: [] }); return; }
     try {
       const client = createAmapClient(cfg.amapWebKey, { timeoutMs: 3000 });
       const data = await client.request('assistant/inputtips',
@@ -439,9 +426,9 @@ async function handleApi(req, res, pathname) {
           address: typeof t.address === 'string' ? t.address : '',
           city: typeof t.district === 'string' ? (t.district.match(/^(.+?市)/)?.[1] || '') : ''
         }));
-      sendJson(req, res, 200, { tips }, { 'Cache-Control': 'private, max-age=60' });
+      await sendJson(req, res, 200, { tips }, { 'Cache-Control': 'private, max-age=60' });
     } catch {
-      sendJson(req, res, 200, { tips: [] });
+      await sendJson(req, res, 200, { tips: [] });
     }
     return;
   }
@@ -454,15 +441,15 @@ async function handleApi(req, res, pathname) {
     const world = normalizeWorld(body.world);
 
     if (!keyword || keyword.length > 60) {
-      sendJson(req, res, 400, { error: { code: 'INVALID_KEYWORD', message: '请输入 1–60 字的门店名称' } });
+      await sendJson(req, res, 400, { error: { code: 'INVALID_KEYWORD', message: '请输入 1–60 字的门店名称' } });
       return;
     }
     if (city.length > 30) {
-      sendJson(req, res, 400, { error: { code: 'INVALID_CITY', message: '城市名称过长' } });
+      await sendJson(req, res, 400, { error: { code: 'INVALID_CITY', message: '城市名称过长' } });
       return;
     }
     if (!cfg.amapWebKey) {
-      sendJson(req, res, 503, {
+      await sendJson(req, res, 503, {
         error: { code: 'AMAP_WEB_KEY_MISSING', message: '服务端未配置 AMAP_WEB_KEY 环境变量，请先在服务端 .env 中配置' }
       });
       return;
@@ -481,14 +468,14 @@ async function handleApi(req, res, pathname) {
           probedAt: new Date(hit.at).toISOString(),
           cacheAgeMs: hit.ageMs
         };
-        sendJson(req, res, 200, payload, { 'X-Probe-Cache': 'hit' });
+        await sendJson(req, res, 200, payload, { 'X-Probe-Cache': 'hit' });
         return;
       }
     }
 
     const rl = checkRateLimit(req, 'probe', PROBE_RPM_LIMIT);
     if (!rl.allowed) {
-      sendJson(
+      await sendJson(
         req,
         res,
         429,
@@ -500,7 +487,7 @@ async function handleApi(req, res, pathname) {
 
     const b = getDailyBudget();
     if (b.calls + 13 > DAILY_API_LIMIT) { // 单店上限：1定位+1锚点+3步行+2驾车+至多6拐角地标（去重后更少）
-      sendJson(req, res, 429, {
+      await sendJson(req, res, 429, {
         error: { code: 'DAILY_BUDGET_EXCEEDED', message: `今日高德 API 配额余量不足（剩余 ${Math.max(0, DAILY_API_LIMIT - b.calls)} 次）` }
       });
       return;
@@ -537,14 +524,14 @@ async function handleApi(req, res, pathname) {
     const probedAtMs = Date.now();
     result.evidence = { ...result.evidence, cachedResult: false, probedAt: new Date(probedAtMs).toISOString(), cacheAgeMs: 0 };
     probeResultCache.set(singleflightKey, structuredClone(result), probedAtMs);
-    sendJson(req, res, 200, result, { 'X-RateLimit-Remaining': String(rl.remaining), 'X-Probe-Cache': 'miss' });
+    await sendJson(req, res, 200, result, { 'X-RateLimit-Remaining': String(rl.remaining), 'X-Probe-Cache': 'miss' });
     return;
   }
 
   if (req.method === 'POST' && pathname === '/api/decide') {
     const rl = checkRateLimit(req, 'decide', DECIDE_RPM_LIMIT);
     if (!rl.allowed) {
-      sendJson(
+      await sendJson(
         req,
         res,
         429,
@@ -576,12 +563,12 @@ async function handleApi(req, res, pathname) {
       || typeof shop.location !== 'string' || !locRe.test(shop.location)
       || !entries || entries.length === 0 || entries.length > 10 || !entries.every(validEntry)
       || new Set(entries.map((e) => e.id)).size !== entries.length) {
-      sendJson(req, res, 400, { error: { code: 'INVALID_REDECIDE_PAYLOAD', message: 'scene/shop/entries 校验失败：坐标格式、数值有限性、入口唯一性或字段长度不合法' } });
+      await sendJson(req, res, 400, { error: { code: 'INVALID_REDECIDE_PAYLOAD', message: 'scene/shop/entries 校验失败：坐标格式、数值有限性、入口唯一性或字段长度不合法' } });
       return;
     }
     const decideBudget = decideDailyBudget.tryConsume(1);
     if (!decideBudget.allowed) {
-      sendJson(req, res, 429, {
+      await sendJson(req, res, 429, {
         error: { code: 'DAILY_BUDGET_EXCEEDED', message: `今日情境重裁决配额已达上限（${DECIDE_DAILY_LIMIT} 次），明日自动恢复` }
       });
       return;
@@ -605,7 +592,7 @@ async function handleApi(req, res, pathname) {
     const validation = validateDecision(decision, entries);
     const uris = buildDualUris(shop, entries, decision);
 
-    sendJson(req, res, 200, {
+    await sendJson(req, res, 200, {
       scene,
       decision: { ...decision, validation, uris },
       apiCalls: 0,
@@ -628,24 +615,24 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === 'GET' && pathname === '/api/qianyu-task') {
     const rl = checkRateLimit(req, 'decide', DECIDE_RPM_LIMIT);
-    if (!rl.allowed) { sendJson(req, res, 429, { error: { code: 'RATE_LIMITED', message: `续查过于频繁，请 ${rl.resetSec} 秒后重试` } }, { 'Retry-After': String(rl.resetSec) }); return; }
+    if (!rl.allowed) { await sendJson(req, res, 429, { error: { code: 'RATE_LIMITED', message: `续查过于频繁，请 ${rl.resetSec} 秒后重试` } }, { 'Retry-After': String(rl.resetSec) }); return; }
     const url = new URL(req.url, 'http://localhost');
     const taskId = url.searchParams.get('taskId') || '';
     const taskType = url.searchParams.get('taskType') || '';
     if (!/^at1-[a-f0-9]{20,80}$/.test(taskId) || !/^[A-Z_]{3,40}$/.test(taskType)) {
-      sendJson(req, res, 400, { error: { code: 'INVALID_TASK', message: 'taskId/taskType 格式非法' } }); return;
+      await sendJson(req, res, 400, { error: { code: 'INVALID_TASK', message: 'taskId/taskType 格式非法' } }); return;
     }
     const result = await getQianyuTask({ taskId, taskType });
-    sendJson(req, res, 200, result);
+    await sendJson(req, res, 200, result);
     return;
   }
 
-  sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: `接口 ${pathname} 不存在` } });
+  await sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: `接口 ${pathname} 不存在` } });
 }
 
 async function handleStatic(req, res, pathname) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    sendJson(req, res, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: '仅允许 GET/HEAD' } });
+    await sendJson(req, res, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: '仅允许 GET/HEAD' } });
     return;
   }
 
@@ -653,26 +640,26 @@ async function handleStatic(req, res, pathname) {
   try {
     safePath = decodeURIComponent(safePath);
   } catch {
-    sendJson(req, res, 400, { error: { code: 'BAD_PATH', message: '非法路径编码' } });
+    await sendJson(req, res, 400, { error: { code: 'BAD_PATH', message: '非法路径编码' } });
     return;
   }
 
   if (safePath.includes('\0') || safePath.includes('..')) {
-    sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '拒绝访问' } });
+    await sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '拒绝访问' } });
     return;
   }
   if (STATIC_DENY_PATTERNS.some((re) => re.test(safePath))) {
-    sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '受保护路径禁止公开访问' } });
+    await sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '受保护路径禁止公开访问' } });
     return;
   }
   if (!isStaticPathAllowed(safePath)) {
-    sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '资源不存在' } });
+    await sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '资源不存在' } });
     return;
   }
 
   const fullPath = path.resolve(ROOT_DIR, `.${safePath}`);
   if (!fullPath.startsWith(ROOT_DIR)) {
-    sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '非法路径' } });
+    await sendJson(req, res, 403, { error: { code: 'FORBIDDEN', message: '非法路径' } });
     return;
   }
 
@@ -707,7 +694,7 @@ async function handleStatic(req, res, pathname) {
       return;
     }
     if (!stat.isFile()) {
-      sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '资源不存在' } });
+      await sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '资源不存在' } });
       return;
     }
     const ext = path.extname(fullPath).toLowerCase();
@@ -757,7 +744,7 @@ async function handleStatic(req, res, pathname) {
     if (req.method === 'HEAD') res.end();
     else res.end(body);
   } catch {
-    sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '文件不存在' } });
+    await sendJson(req, res, 404, { error: { code: 'NOT_FOUND', message: '文件不存在' } });
   }
 }
 
@@ -765,7 +752,7 @@ export function createAppServer() {
   return http.createServer(async (req, res) => {
     const reqUrl = parseRequestUrl(req);
     if (!reqUrl) {
-      sendJson(req, res, 400, { error: { code: 'BAD_HOST', message: '请求 Host 头非法' } });
+      await sendJson(req, res, 400, { error: { code: 'BAD_HOST', message: '请求 Host 头非法' } });
       return;
     }
     const pathname = reqUrl.pathname;
@@ -777,12 +764,12 @@ export function createAppServer() {
       }
     } catch (err) {
       if (err instanceof ProbeError) {
-        sendJson(req, res, err.status || 500, {
+        await sendJson(req, res, err.status || 500, {
           error: { code: err.code, message: err.message, detail: err.detail || null }
         });
         return;
       }
-      sendJson(req, res, 500, {
+      await sendJson(req, res, 500, {
         error: { code: 'INTERNAL_ERROR', message: err?.message || '服务端内部错误' }
       });
     }
