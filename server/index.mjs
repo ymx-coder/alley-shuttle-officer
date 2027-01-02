@@ -245,13 +245,13 @@ function buildSecurityHeaders(req, isApi = false) {
 }
 
 async function sendJson(req, res, statusCode, payload, extraHeaders = {}) {
-  if (res.destroyed || res.writableEnded) return;
+  if (res.destroyed || res.writableEnded || res.headersSent) return;
   const body = JSON.stringify(payload);
   // 探店响应约 30KB JSON，gzip 后约三分之一，弱网下省一段传输时间。
   if (acceptsGzip(req) && body.length > 1024) {
     const gz = await gzipAsync(body, { level: 6 });
     // The client may disconnect while compression is running.
-    if (res.destroyed || res.writableEnded) return;
+    if (res.destroyed || res.writableEnded || res.headersSent) return;
     res.writeHead(statusCode, {
       ...buildSecurityHeaders(req, true),
       'Content-Type': 'application/json; charset=utf-8',
