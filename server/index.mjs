@@ -17,6 +17,7 @@ import {
   STATIC_DENY_PATTERNS,
   isStaticPathAllowed,
   isTrustProxyEnabled,
+  matchesConfiguredToken,
   getClientIp as getClientIpWithTrust,
   parseRequestUrl,
   createDailyBudget
@@ -183,9 +184,7 @@ function getClientIp(req) {
 const decideDailyBudget = createDailyBudget(DECIDE_DAILY_LIMIT);
 
 function isWhitelisted(req) {
-  if (!DEMO_WHITELIST_TOKEN) return false;
-  const token = req.headers['x-demo-token'];
-  return typeof token === 'string' && token === DEMO_WHITELIST_TOKEN;
+  return matchesConfiguredToken(req.headers['x-demo-token'], DEMO_WHITELIST_TOKEN);
 }
 
 function checkRateLimit(req, bucketName, maxPerMin) {

@@ -6,6 +6,7 @@ import { fetchCornerLandmarks } from '../server/probe.mjs';
 import {
   getClientIp,
   isTrustProxyEnabled,
+  matchesConfiguredToken,
   isStaticPathAllowed,
   parseRequestUrl,
   createDailyBudget
@@ -288,4 +289,13 @@ test('shops 无重复、vercel include mcp.json、README/SKILL 代码块闭合',
     const txt = fs.readFileSync(new URL(f, import.meta.url),'utf8');
     assert.equal((txt.match(/^```/gm)||[]).length % 2, 0, f);
   }
+});
+
+test('configured demo token matches only the same non-empty string', () => {
+  assert.equal(matchesConfiguredToken('demo-token', 'demo-token'), true);
+  assert.equal(matchesConfiguredToken('demo-other', 'demo-token'), false);
+  assert.equal(matchesConfiguredToken('demo', 'demo-token'), false);
+  assert.equal(matchesConfiguredToken('demo-token', ''), false);
+  assert.equal(matchesConfiguredToken(undefined, 'demo-token'), false);
+  assert.equal(matchesConfiguredToken('café', 'café'), true);
 });
