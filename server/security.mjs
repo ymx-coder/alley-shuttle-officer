@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto';
+
 // 纯函数安全辅助（无副作用、不读 .env），供 server/index.mjs 与单测共用。
 
 // 静态资源白名单：/docs/ 为申报材料目录，不要公开（曾误放行导致暴露面）。
@@ -14,6 +16,14 @@ export function isStaticPathAllowed(safePath) {
   return STATIC_ALLOW_PREFIXES.some((prefix) =>
     prefix.endsWith('/') ? safePath.startsWith(prefix) : safePath === prefix
   );
+}
+
+export function matchesConfiguredToken(token, configured) {
+  if (typeof token !== 'string' || typeof configured !== 'string' || !configured) return false;
+  // UTF-16LE preserves the code-unit semantics of JavaScript string equality.
+  const received = Buffer.from(token, 'utf16le');
+  const expected = Buffer.from(configured, 'utf16le');
+  return received.length === expected.length && timingSafeEqual(received, expected);
 }
 
 export function isTrustProxyEnabled(env = process.env) {
